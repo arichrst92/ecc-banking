@@ -1,21 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  FolderOpen,
-  HelpCircle,
-  KeyRound,
-  Landmark,
-  Pencil,
-  Phone,
-  Plus,
-  Trash2,
-  Upload,
-  User,
-  Wallet,
-} from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, FolderOpen, HelpCircle, KeyRound, Landmark, Pencil, Phone, Plus, Trash2, Upload, User, Wallet } from "lucide-react";
 import { LoadingButton } from "@/components/loading-button";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -117,8 +102,8 @@ export default async function CabangDetailPage({
         </div>
       )}
       {searchParams.baru === "1" && (
-        <div className="mb-4 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
-          <div className="font-semibold">Cabang berhasil dibuat 🎉</div>
+        <div className="mb-4 rounded-xl border grad-soft p-4 text-sm text-brand-900">
+          <div className="flex items-center gap-1.5 font-semibold"><CheckCircle2 className="h-4 w-4" aria-hidden /> Cabang berhasil dibuat</div>
           <p className="mt-1 text-brand-800">
             Langkah berikutnya: <b>tambahkan rekening bank</b> cabang ini (tombol &ldquo;Tambah rekening&rdquo; di bawah), lalu{" "}
             <Link href="/kode-akses" className="font-medium underline">atur kode akses</Link> untuk bendahara cabang.
@@ -312,7 +297,7 @@ export default async function CabangDetailPage({
                   {/* Header Tipe Dana */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-50 to-brand-100 text-brand-600">
                         <FolderOpen className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">

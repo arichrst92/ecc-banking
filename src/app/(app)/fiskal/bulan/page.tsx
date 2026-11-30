@@ -1,3 +1,4 @@
+import { AlertTriangle, Download } from "lucide-react";
 import { Fragment } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -57,15 +58,15 @@ export default async function FiskalBulanPage({
           ← Laporan Fiskal
         </Link>
         <div className="flex gap-2">
-          <a href={`/fiskal/bulan/export-pdf?${qs}`} className="btn btn-outline btn-sm" target="_blank" rel="noopener">⬇ Export PDF</a>
-          <a href={`/fiskal/bulan/export?${qs}`} className="btn btn-gold btn-sm">⬇ Export Excel</a>
+          <a href={`/fiskal/bulan/export-pdf?${qs}`} className="btn btn-outline btn-sm" target="_blank" rel="noopener"><Download className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Export PDF</a>
+          <a href={`/fiskal/bulan/export?${qs}`} className="btn btn-gold btn-sm"><Download className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Export Excel</a>
         </div>
       </div>
 
       {detail.missingRates.length > 0 && (
         <div className="card mb-4 border-[#f5c5c2] bg-[#fef3f2]">
           <p className="text-[12px] text-bad-2">
-            ⚠ Kurs untuk <b>{detail.missingRates.join(", ")}</b> belum diisi — transaksi dalam mata uang tersebut tidak ikut
+            <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Kurs untuk <b>{detail.missingRates.join(", ")}</b> belum diisi — transaksi dalam mata uang tersebut tidak ikut
             dihitung. Tambahkan di menu <a href="/kurs" className="underline">Mata Uang &amp; Kurs</a>.
           </p>
         </div>

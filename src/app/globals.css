@@ -66,14 +66,25 @@
   .chip-amber  { @apply bg-amber-50 text-amber-700; }
   .chip-gray   { @apply bg-neutral-100 text-neutral-600; }
   .chip-purple { @apply bg-purple-50 text-purple-700; }
-  .chip-navy   { @apply bg-brand-50 text-brand-700; }
+  .chip-navy   { @apply text-brand-700; background-image: linear-gradient(135deg, #fff7ed, #ffedd5); }
+
+  /* Bidang oranye lembut bergradient (kotak info / highlight) */
+  .grad-soft { @apply border-brand-200; background-image: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%); }
+  .grad-orange { @apply text-white; background-image: linear-gradient(135deg, #f97316 0%, #c2410c 100%); }
 
   .card { @apply bg-white rounded-xl border border-neutral-200 shadow-card p-5; }
   .stat-card { @apply bg-white rounded-xl border border-neutral-200 shadow-card p-4; }
 
   .btn { @apply px-4 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-1.5; }
-  .btn-primary { @apply bg-brand-500 text-white hover:bg-brand-600; }
-  .btn-gold    { @apply bg-brand-500 text-white font-semibold hover:bg-brand-600; }
+  /* Tombol utama: oranye bergradient (sama dengan Portal: from-brand-500 → brand-700) */
+  .btn-primary, .btn-gold, .btn-grad {
+    @apply text-white font-semibold shadow-sm border border-transparent;
+    background-image: linear-gradient(135deg, #f97316 0%, #c2410c 100%);
+    transition: filter .15s, box-shadow .15s, transform .15s;
+  }
+  .btn-primary:hover, .btn-gold:hover, .btn-grad:hover { filter: brightness(1.07); box-shadow: 0 4px 12px -2px rgba(234,88,12,.35); }
+  .btn-primary:active, .btn-gold:active, .btn-grad:active { transform: translateY(1px); }
+  .btn-primary:disabled, .btn-gold:disabled { filter: grayscale(.3) opacity(.6); box-shadow: none; }
   .btn-outline { @apply bg-white text-neutral-700 border border-neutral-300 hover:bg-neutral-50; }
   .btn-danger  { @apply bg-white text-red-600 border border-red-200 hover:bg-red-50; }
   .btn-success { @apply bg-white text-green-700 border border-green-200 hover:bg-green-50; }
@@ -194,6 +205,8 @@
 
   /* ── Laporan Fiskal: tabel lebar (15 kolom) harus muat penuh ── */
   .fiskal-report .overflow-x-auto { overflow: visible !important; }
+  .fiskal-report .fm-month-link { border: 0 !important; background: none !important; padding: 0 !important; }
+  .fiskal-report .fm-month-link svg { display: none !important; }
   .fiskal-report table {
     font-size: 6.5pt !important;
     table-layout: fixed !important;
@@ -256,8 +269,7 @@
 .fiskal-matrix thead th:nth-child(1),
 .fiskal-matrix thead th:nth-child(2) { z-index: 3; background: #fafafa; }
 /* Latar opaque mengikuti warna baris khusus (grup/subtotal/net) */
-.fiskal-matrix tr.fm-grp td:nth-child(1),
-.fiskal-matrix tr.fm-grp td:nth-child(2) { background: #fff7ed; }
+.fiskal-matrix tr.fm-grp td { background-image: linear-gradient(90deg, #ffedd5 0%, #fff7ed 40%, #ffffff 100%); }
 .fiskal-matrix tr.fm-sub td:nth-child(1),
 .fiskal-matrix tr.fm-sub td:nth-child(2) { background: #fafafa; }
 .fiskal-matrix tr.fm-net td:nth-child(1),

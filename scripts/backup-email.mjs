@@ -31,11 +31,11 @@ try {
   }
   const r = await runBackupEmail(client, { root, manual });
   console.log(
-    `[${ts()}] backup-email: ✅ ${r.file} (${Math.round(r.size / 1024)} KB, ${r.attached ? "terlampir" : "link saja"}) → ${r.sent} penerima` +
+    `[${ts()}] backup-email: [OK] ${r.file} (${Math.round(r.size / 1024)} KB, ${r.attached ? "terlampir" : "link saja"}) → ${r.sent} penerima` +
       (r.failed.length ? `; gagal: ${r.failed.join("; ")}` : "")
   );
 } catch (e) {
-  console.error(`[${ts()}] backup-email: ❌ ${e?.message ?? e}`);
+  console.error(`[${ts()}] backup-email: [GAGAL] ${e?.message ?? e}`);
   process.exitCode = 1;
 } finally {
   await client.end();

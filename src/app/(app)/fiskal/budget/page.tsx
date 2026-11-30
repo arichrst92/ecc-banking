@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
@@ -133,7 +134,7 @@ export default async function BudgetPage({
               {existing.length > 0 && " Anggaran yang tersimpan dalam mata uang lain otomatis ditampilkan dalam kurs terpilih."}
               {unconvertible.size > 0 && (
                 <span className="block text-bad-2">
-                  ⚠ Kurs {[...unconvertible].join(", ")} belum ada — nilainya tampil apa adanya. Isi kurs dulu sebelum menyimpan dengan mata uang lain.
+                  <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Kurs {[...unconvertible].join(", ")} belum ada — nilainya tampil apa adanya. Isi kurs dulu sebelum menyimpan dengan mata uang lain.
                 </span>
               )}
             </div>

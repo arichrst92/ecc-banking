@@ -96,7 +96,7 @@ export async function GET(request: NextRequest) {
   summary.getCell(4).numFmt = numFmt;
   summary.getCell(6).numFmt = numFmt;
   if (missingRates.length > 0) {
-    ws.addRow([`⚠ Kurs ${missingRates.join(", ")} belum diisi — nilai dalam mata uang tersebut tidak dihitung.`]).font = { italic: true, color: { argb: "FFDC2626" } };
+    ws.addRow([`Perhatian: kurs ${missingRates.join(", ")} belum diisi — nilai dalam mata uang tersebut tidak dihitung.`]).font = { italic: true, color: { argb: "FFDC2626" } };
   }
   ws.addRow([]);
 

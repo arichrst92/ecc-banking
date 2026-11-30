@@ -22,7 +22,7 @@ export function Topbar({
         <span
           className={
             (role === "global"
-              ? "bg-brand-50 text-brand-700 border-brand-200"
+              ? "bg-gradient-to-br from-brand-50 to-brand-100 text-brand-700 border-brand-200"
               : "bg-neutral-100 text-neutral-700 border-neutral-200") +
             " hidden sm:inline-block whitespace-nowrap border text-[11px] font-semibold px-2.5 py-1 rounded-full"
           }

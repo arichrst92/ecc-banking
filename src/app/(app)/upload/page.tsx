@@ -1,3 +1,4 @@
+import { Archive, CheckCircle2, Eye, FileText, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -121,18 +122,21 @@ export default async function UploadPage({
           <FormPendingOverlay
             title="Memproses File Mutasi"
             steps={[
-              "📄 Parse struktur file mutasi",
-              "🤖 Deteksi format (AI bootstrap kalau format baru)",
-              "💾 Simpan ke database",
+              "Parse struktur file mutasi",
+              "Deteksi format (AI bootstrap kalau format baru)",
+              "Simpan ke database",
             ]}
             estimate="Estimasi 10–90 detik. Format baru perlu LLM analisa (~30-60 detik). Format dikenal langsung ~3-5 detik."
           />
           <label
             htmlFor="file-input"
-            className="block border-2 border-dashed border-line rounded-2xl py-10 px-6 text-center cursor-pointer hover:border-brand-orange hover:bg-brand-orange-soft transition-colors"
+            className="block border-2 border-dashed border-line rounded-2xl py-10 px-6 text-center cursor-pointer hover:border-brand-orange hover:bg-gradient-to-br hover:from-brand-50 hover:to-white transition-colors"
             id="file-label"
           >
-            <div className="text-[40px] mb-2" id="file-icon">📄</div>
+            <div className="mb-2 flex justify-center text-neutral-400">
+              <FileText className="h-10 w-10" id="file-icon" aria-hidden />
+              <CheckCircle2 className="hidden h-10 w-10 text-green-600" id="file-icon-ok" aria-hidden />
+            </div>
             <div className="font-semibold text-[14px] text-navy" id="file-title">
               Klik untuk pilih file
             </div>
@@ -174,17 +178,18 @@ export default async function UploadPage({
                   const title = document.getElementById('file-title');
                   const subtitle = document.getElementById('file-subtitle');
                   const icon = document.getElementById('file-icon');
+                  const iconOk = document.getElementById('file-icon-ok');
                   const label = document.getElementById('file-label');
                   inp.addEventListener('change', () => {
                     if (inp.files && inp.files[0]) {
                       const f = inp.files[0];
-                      icon.textContent = '✅';
+                      icon.classList.add('hidden'); iconOk.classList.remove('hidden');
                       title.textContent = f.name;
                       title.classList.remove('text-navy');
                       title.classList.add('text-good');
                       subtitle.textContent = (f.size / 1024).toFixed(1) + ' KB · klik untuk ganti file';
                       label.classList.remove('border-line');
-                      label.classList.add('border-good', 'bg-brand-orange-soft');
+                      label.classList.add('border-good', 'grad-soft');
                     }
                   });
                 })();
@@ -198,7 +203,7 @@ export default async function UploadPage({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-[14px]">{showArchived ? "Arsip Upload per Cabang" : "Upload per Cabang"}</h3>
           <Link href={showArchived ? "/upload" : "/upload?arsip=1"} className="btn btn-outline btn-sm">
-            {showArchived ? "← Upload aktif" : "🗄 Lihat Arsip"}
+            {showArchived ? "← Upload aktif" : (<><Archive className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Lihat Arsip</>)}
           </Link>
         </div>
         {showArchived && (
@@ -293,7 +298,7 @@ export default async function UploadPage({
                                   href={`/transaksi?upload_id=${r.id}`}
                                   className="btn btn-primary btn-sm"
                                 >
-                                  👁 Lihat Transaksi
+                                  <Eye className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Lihat Transaksi
                                 </Link>
                               )}
                               {r.archived_at ? (
@@ -304,7 +309,7 @@ export default async function UploadPage({
                                     loadingText="Memulihkan..."
                                     confirm={`Pulihkan upload "${r.filename}" beserta transaksinya?`}
                                   >
-                                    ↩ Pulihkan
+                                    <RotateCcw className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Pulihkan
                                   </LoadingButton>
                                 </form>
                               ) : (r.status !== "processing" || r.stuck) && (

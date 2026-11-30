@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   t1.font = { bold: true, size: 14 };
   soa.addRow([`${d.monthName} ${year}`]).font = { bold: true };
   soa.addRow([`${branchLabel} · ${displayCurrency}`]).font = { italic: true, color: { argb: "FF737373" } };
-  if (d.missingRates.length > 0) soa.addRow([`⚠ Kurs ${d.missingRates.join(", ")} belum diisi — tidak dihitung.`]).font = { italic: true, color: { argb: "FFDC2626" } };
+  if (d.missingRates.length > 0) soa.addRow([`Perhatian: kurs ${d.missingRates.join(", ")} belum diisi — tidak dihitung.`]).font = { italic: true, color: { argb: "FFDC2626" } };
   soa.addRow([]);
   for (const blk of d.soaBlocks) {
     const h = soa.addRow([blk.name, "", ""]);

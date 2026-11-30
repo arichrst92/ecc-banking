@@ -27,7 +27,7 @@ npm ci
 
 # ── 3. Verifikasi .env.local ──
 if [ ! -f ".env.local" ]; then
-  echo "❌ .env.local tidak ada. Copy dari deploy/.env.production.template lalu isi."
+  echo "[GAGAL] .env.local tidak ada. Copy dari deploy/.env.production.template lalu isi."
   exit 1
 fi
 
@@ -70,6 +70,6 @@ fi
 
 echo ""
 echo "═══════════════════════════════════════════════════════"
-echo "✅ Deploy selesai."
+echo "[OK] Deploy selesai."
 echo "Logs: pm2 logs ecc-finance"
 echo "═══════════════════════════════════════════════════════"

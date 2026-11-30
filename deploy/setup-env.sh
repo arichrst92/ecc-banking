@@ -15,7 +15,7 @@ TARGET="$APP_DIR/.env.local"
 PASS_FILE="${1:-/root/.ecc-finance-db-password}"
 
 if [ -f "$TARGET" ]; then
-  echo "⚠ $TARGET sudah ada. Backup ke $TARGET.bak"
+  echo "[!] $TARGET sudah ada. Backup ke $TARGET.bak"
   cp "$TARGET" "$TARGET.bak"
 fi
 
@@ -30,7 +30,7 @@ if [ ! -f "$PASS_FILE" ]; then
 fi
 
 if ! sudo test -f "$PASS_FILE"; then
-  echo "❌ Password file tidak ditemukan."
+  echo "[GAGAL] Password file tidak ditemukan."
   echo "   Cari manual: sudo find / -name '.ecc-finance-db-password' 2>/dev/null"
   exit 1
 fi
@@ -47,7 +47,7 @@ sed -i "s|GANTI_DENGAN_64_HEX_RANDOM_STRING|$SESSION_SECRET|" "$TARGET"
 chmod 600 "$TARGET"
 
 echo ""
-echo "✅ $TARGET ter-generate."
+echo "[OK] $TARGET ter-generate."
 echo ""
 echo "Yang sudah diisi otomatis:"
 echo "  • DATABASE_URL (pakai password dari $PASS_FILE)"

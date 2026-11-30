@@ -18,7 +18,7 @@ if (existsSync(envPath)) {
 
 const conn = process.env.DATABASE_URL;
 if (!conn) {
-  console.error("❌ DATABASE_URL tidak ada. Cek .env.local atau env shell.");
+  console.error("[GAGAL] DATABASE_URL tidak ada. Cek .env.local atau env shell.");
   process.exit(1);
 }
 
@@ -32,7 +32,7 @@ try {
     throw new Error("Password masih placeholder atau kosong. Edit .env.local.");
   }
 } catch (e) {
-  console.error("❌ DATABASE_URL tidak valid:", e.message);
+  console.error("[GAGAL] DATABASE_URL tidak valid:", e.message);
   console.error("");
   console.error("Format yang benar:");
   console.error("  postgresql://USER:PASSWORD@HOST:PORT/DBNAME");
@@ -73,7 +73,7 @@ const appliedSet = new Set(applied.map((r) => r.name));
 let count = 0;
 for (const f of files) {
   if (appliedSet.has(f)) {
-    console.log(`⏭  ${f} (already applied)`);
+    console.log(`[lewati] ${f} (already applied)`);
     continue;
   }
   console.log(`→  ${f}`);
@@ -83,11 +83,11 @@ for (const f of files) {
     await client.query(sql);
     await client.query(`INSERT INTO _migrations(name) VALUES ($1)`, [f]);
     await client.query("COMMIT");
-    console.log(`✅ ${f}`);
+    console.log(`[OK] ${f}`);
     count++;
   } catch (e) {
     await client.query("ROLLBACK");
-    console.error(`❌ ${f} FAILED:`, e.message);
+    console.error(`[GAGAL] ${f} FAILED:`, e.message);
     await client.end();
     process.exit(1);
   }

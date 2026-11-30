@@ -1,3 +1,4 @@
+import { AlertTriangle } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -58,7 +59,7 @@ export default async function KodeAksesPage({
       )}
 
       <div className="card mb-4 bg-[#fef9ee] border-[#f5e5a0]">
-        <h3 className="font-semibold text-[14px] text-[#8a5a0a] mb-1.5">⚠ Penting</h3>
+        <h3 className="font-semibold text-[14px] text-[#8a5a0a] mb-1.5"><AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Penting</h3>
         <p className="text-[12px] text-ink-2 leading-relaxed">
           Setelah reset, <strong>kirim kode baru secara aman</strong> ke PIC cabang via WhatsApp/SMS.
           Kode tidak akan tampil lagi di sistem (hanya hash yang disimpan). Setiap reset dicatat di audit log.

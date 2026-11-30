@@ -1,3 +1,4 @@
+import { DollarSign, Download } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
@@ -220,7 +221,7 @@ export default async function LaporanPage({
               <div>Dicetak: {printedAt}</div>
               <div>Oleh: {session.role === "global" ? "Global Admin" : `Cabang (id: ${session.branchId})`}</div>
               {viewMode === "usd" && (
-                <div className="font-semibold text-black mt-1">💲 Semua nilai dalam USD (converted)</div>
+                <div className="font-semibold text-black mt-1"><DollarSign className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Semua nilai dalam USD (konversi)</div>
               )}
             </div>
           </div>
@@ -248,7 +249,7 @@ export default async function LaporanPage({
       {/* Export PDF — server-side (pdfkit), konsisten lintas browser */}
       <div className="flex justify-end mb-4 print-hide">
         <a href={exportPdfHref} className="btn btn-primary" target="_blank" rel="noopener">
-          ⬇ Export PDF
+          <Download className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Export PDF
         </a>
       </div>
 

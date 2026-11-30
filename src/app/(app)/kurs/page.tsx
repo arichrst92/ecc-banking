@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
@@ -61,9 +62,9 @@ export default async function KursPage({
         </div>
       )}
 
-      <div className="card mb-4 bg-brand-orange-soft border-brand-orange/30">
+      <div className="card mb-4 grad-soft">
         <h3 className="font-semibold text-[13px] text-navy mb-1">
-          💱 Cara Kerja View in USD
+          <ArrowLeftRight className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Cara Kerja View in USD
         </h3>
         <p className="text-[12px] text-ink-2 leading-relaxed">
           Toggle <strong>&ldquo;View in USD&rdquo;</strong> di pojok kanan atas Dashboard/Laporan/Transaksi

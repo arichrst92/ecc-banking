@@ -194,7 +194,7 @@ function emailHtml({ file, sizeLabel, url, validDays, attached, periodLabel, man
   </div>
   <div style="border:1px solid #fed7aa;border-top:0;padding:18px 20px;border-radius:0 0 10px 10px">
     <p>Salinan backup database ECC Global Finance sudah siap. Simpan di <b>luar server</b> (mis. Google Drive / harddisk gereja) sebagai cadangan bila server bermasalah.</p>
-    ${attached ? `<p>📎 File backup <b>terlampir</b> di email ini (${sizeLabel}).</p>` : ""}
+    ${attached ? `<p>File backup <b>terlampir</b> di email ini (${sizeLabel}).</p>` : ""}
     <p style="text-align:center;margin:22px 0"><a href="${url}" style="background:#ea580c;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Unduh backup</a></p>
     <ul style="font-size:13px;color:#4b5563;padding-left:18px">
       <li>File: <code>${file}</code> (${sizeLabel})</li>

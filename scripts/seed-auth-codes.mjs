@@ -19,7 +19,7 @@ if (existsSync(envPath)) {
 
 const conn = process.env.DATABASE_URL;
 if (!conn) {
-  console.error("❌ DATABASE_URL tidak ada. Cek .env.local.");
+  console.error("[GAGAL] DATABASE_URL tidak ada. Cek .env.local.");
   process.exit(1);
 }
 
@@ -48,5 +48,5 @@ const { rowCount } = await client.query(
 
 await client.end();
 
-console.log(`\n✅ Updated 1 global code + ${rowCount} branch code(s).`);
+console.log(`\n[OK] Updated 1 global code + ${rowCount} branch code(s).`);
 console.log(`   Login dengan ${GLOBAL_CODE} (Global) atau ${BRANCH_CODE} (Cabang).`);

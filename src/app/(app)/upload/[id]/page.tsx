@@ -1,3 +1,4 @@
+import { AlertTriangle, Bot, Check, CheckCircle2, Clock, Landmark, Pin, Sparkles, Type, XCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
@@ -173,7 +174,7 @@ export default async function UploadPreviewPage({
       {searchParams.llm === "1" && (
         <div className="card bg-[#eef3fd] border-[#c5d4f7] mb-4">
           <h3 className="font-semibold text-[13px] text-info mb-1">
-            ✨ Format baru di-pelajari oleh AI
+            <Sparkles className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Format baru dipelajari oleh AI
           </h3>
           <p className="text-[12px] text-ink-2">
             Profile parser <strong>{searchParams.profile ?? "—"}</strong> dibuat dari analisa Claude API.
@@ -195,11 +196,11 @@ export default async function UploadPreviewPage({
       {/* Detection panel */}
       <div className="card mb-4 bg-gradient-to-br from-[#eef8f5] to-[#e8f4ff] border-[#b8ddd8]">
         <div className="text-[11px] uppercase tracking-wider text-ink-3 font-semibold mb-2">
-          ✅ Rekening Terdeteksi & Dicocokkan
+          <CheckCircle2 className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Rekening Terdeteksi & Dicocokkan
         </div>
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center text-lg shrink-0">
-            🏦
+            <Landmark className="h-5 w-5" aria-hidden />
           </div>
           <div className="flex-1">
             <div className="font-semibold text-navy text-[14px]">
@@ -244,14 +245,14 @@ export default async function UploadPreviewPage({
           <div className="flex items-center gap-2 flex-wrap text-[13px]">
             <span className="font-semibold">{u.bank} — {u.account_number}</span>
             <span className="text-ink-2">a.n. {u.account_holder}</span>
-            <span className="chip chip-purple">📌 {u.purpose}</span>
+            <span className="chip chip-purple"><Pin className="mr-0.5 inline-block h-3 w-3 align-[-2px]" aria-hidden />{u.purpose}</span>
             <span className="chip chip-amber">{u.currency}</span>
           </div>
         </div>
 
         {currencyMismatch && (
           <div className="mt-3 p-2 bg-[#fde8e6] border border-[#f5c5c2] rounded text-[11px] text-bad-2">
-            ⚠ Currency mismatch: file <strong>{u.currency}</strong>, akun terdaftar{" "}
+            <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Currency mismatch: file <strong>{u.currency}</strong>, akun terdaftar{" "}
             <strong>{u.account_currency}</strong>. Confirm akan diblock.
           </div>
         )}
@@ -294,7 +295,7 @@ export default async function UploadPreviewPage({
           }`}
         >
           <div className="text-[12px] font-semibold mb-2">
-            Balance Check {balanceOk === true ? "✅ PASS" : balanceOk === false ? "❌ FAIL" : "⏳"}
+            Balance Check{" "}{balanceOk === true ? (<span className="text-green-700"><CheckCircle2 className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />PASS</span>) : balanceOk === false ? (<span className="text-red-700"><XCircle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />FAIL</span>) : (<Clock className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />)}
           </div>
           <div className="text-[11px] text-ink-2 space-y-1">
             <div>Saldo Awal: <strong>{formatMoney(open, u.currency)}</strong></div>
@@ -304,7 +305,7 @@ export default async function UploadPreviewPage({
             <div>vs Saldo Akhir di file: <strong>{formatMoney(close, u.currency)}</strong></div>
             {balanceOk === false && (
               <div className="text-bad-2 mt-2">
-                ⚠ Selisih {formatMoney(Math.abs(close - computedClose), u.currency)}.
+                <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Selisih {formatMoney(Math.abs(close - computedClose), u.currency)}.
                 Mungkin parser miss transaksi. Bisa lanjut, tapi disarankan cek manual.
               </div>
             )}
@@ -332,7 +333,7 @@ export default async function UploadPreviewPage({
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1">
               <h3 className="font-semibold text-[13px] mb-1">
-                {catCache.method === "ai" ? "🤖 Kategorisasi AI" : "🔤 Kategorisasi Keyword (fallback)"}
+                {catCache.method === "ai" ? (<><Bot className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Kategorisasi AI</>) : (<><Type className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Kategorisasi Keyword (fallback)</>)}
               </h3>
               <p className="text-[11px] text-ink-2">
                 {catCache.method === "ai"
@@ -405,12 +406,12 @@ export default async function UploadPreviewPage({
                     </td>
                     <td className="py-1.5 px-2">
                       {cls ? (
-                        <div title={`${cls.method === "ai" ? "🤖 AI" : "🔤 Keyword"} · confidence ${(cls.confidence * 100).toFixed(0)}%\n${cls.reason}`}>
+                        <div title={`${cls.method === "ai" ? "AI" : "Keyword"} · confidence ${(cls.confidence * 100).toFixed(0)}%\n${cls.reason}`}>
                           <span className="chip" style={{
                             background: cls.confidence >= 0.7 ? "#eef8f5" : cls.confidence >= 0.5 ? "#fef7e8" : "#fef3f2",
                             color: cls.confidence >= 0.7 ? "#1a6b5a" : cls.confidence >= 0.5 ? "#8a5a0a" : "#b02820",
                           }}>
-                            {cls.method === "ai" ? "🤖 " : ""}{cls.category_name}
+                            {cls.method === "ai" ? <Bot className="mr-0.5 inline-block h-3 w-3 align-[-2px]" aria-hidden /> : null}{cls.category_name}
                           </span>
                         </div>
                       ) : (
@@ -448,12 +449,12 @@ export default async function UploadPreviewPage({
             </p>
             {currencyMismatch && (
               <p className="text-bad-2 mt-2 font-medium">
-                ⚠ Tidak bisa lanjut: currency file ({u.currency}) ≠ akun ({u.account_currency}).
+                <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Tidak bisa lanjut: currency file ({u.currency}) ≠ akun ({u.account_currency}).
               </p>
             )}
             {parseError && (
               <p className="text-bad-2 mt-2 font-medium">
-                ⚠ Parser error: {parseError}
+                <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Parser error: {parseError}
               </p>
             )}
           </div>
@@ -473,7 +474,7 @@ export default async function UploadPreviewPage({
                 loadingText="Menyimpan transaksi..."
                 disabled={!!currencyMismatch || !!parseError}
               >
-                ✓ Proses &amp; Simpan
+                <Check className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Proses &amp; Simpan
               </LoadingButton>
             </form>
           </div>

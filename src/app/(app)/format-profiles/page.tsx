@@ -1,3 +1,4 @@
+import { AlertTriangle, Bot } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
@@ -67,7 +68,7 @@ export default async function FormatProfilesPage({
           di-disable kalau hasil parse tidak akurat.
         </p>
         <p className="text-[11px] text-ink-3 mt-2">
-          ⚠ Hati-hati edit JSON config — pattern salah bisa break parser. Backup config
+          <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Hati-hati edit JSON config — pattern salah bisa break parser. Backup config
           sebelum edit besar.
         </p>
       </div>
@@ -110,7 +111,7 @@ export default async function FormatProfilesPage({
                       </td>
                       <td className="py-2.5 px-2">
                         {p.created_by === "llm" ? (
-                          <span className="chip chip-purple">🤖 AI ({p.llm_model?.slice(0, 14) ?? "—"})</span>
+                          <span className="chip chip-purple"><Bot className="mr-0.5 inline-block h-3 w-3 align-[-2px]" aria-hidden />AI ({p.llm_model?.slice(0, 14) ?? "—"})</span>
                         ) : p.created_by === "manual" ? (
                           <span className="chip chip-blue">Manual</span>
                         ) : (

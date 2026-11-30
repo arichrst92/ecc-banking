@@ -25,7 +25,7 @@ if (existsSync(envPath)) {
 
 const conn = process.env.DATABASE_URL;
 if (!conn) {
-  console.error("❌ DATABASE_URL tidak ada. Cek .env.local.");
+  console.error("[GAGAL] DATABASE_URL tidak ada. Cek .env.local.");
   process.exit(1);
 }
 
@@ -92,7 +92,7 @@ await client.connect();
   );
   const hasRealData = real[0].n > 0;
   if ((looksProd || hasRealData) && !FORCE) {
-    console.error("❌ seed-demo DIBATALKAN — terdeteksi lingkungan production / data asli:");
+    console.error("[GAGAL] seed-demo DIBATALKAN — terdeteksi lingkungan production / data asli:");
     if (looksProd) console.error(`   • NEXT_PUBLIC_APP_URL=${appUrl || "(kosong)"} NODE_ENV=${process.env.NODE_ENV ?? ""}`);
     if (hasRealData) console.error(`   • Ada ${real[0].n} upload asli di database ini`);
     console.error("   Seed demo akan menimpa saldo akun & menghapus anggaran. Jalankan hanya di lokal.");
@@ -254,7 +254,7 @@ try {
 
   await client.query("COMMIT");
 
-  console.log(`\n✅ Seed demo selesai untuk tahun ${YEAR}:`);
+  console.log(`\n[OK] Seed demo selesai untuk tahun ${YEAR}:`);
   console.log(`   • ${accounts.length} upload (seed-demo)`);
   console.log(`   • ${inserted} transaksi (Jan–${String(MAX_MONTH).padStart(2, "0")})`);
   console.log(`   • ${budgetRows} baris anggaran di ${branches.length} cabang`);
@@ -262,7 +262,7 @@ try {
   console.log(`   Ulangi: node scripts/seed-demo.mjs ${YEAR}  (data demo lama otomatis diganti).`);
 } catch (e) {
   await client.query("ROLLBACK");
-  console.error("❌ Gagal seed:", e.message);
+  console.error("[GAGAL] Gagal seed:", e.message);
   process.exitCode = 1;
 } finally {
   await client.end();

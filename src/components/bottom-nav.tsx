@@ -186,12 +186,12 @@ export function BottomNav({ role, branchName }: { role: "global" | "branch"; bra
                       onClick={() => setOpen(null)}
                       className={cn(
                         "flex items-center gap-3 px-3 py-2 text-sm transition-colors",
-                        on ? "bg-brand-50 font-medium text-brand-700" : "text-neutral-700 hover:bg-neutral-50"
+                        on ? "bg-gradient-to-r from-brand-50 to-brand-100/60 font-medium text-brand-700" : "text-neutral-700 hover:bg-neutral-50"
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="flex-1 truncate">{label}</span>
-                      {on && <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />}
+                      {on && <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-br from-brand-500 to-brand-700" />}
                     </Link>
                   );
                 })}
@@ -199,7 +199,7 @@ export function BottomNav({ role, branchName }: { role: "global" | "branch"; bra
             ) : (
               <>
                 <div className="flex items-center gap-3 border-b border-neutral-100 px-3 py-2.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full grad-orange">
                     <UserCog className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">

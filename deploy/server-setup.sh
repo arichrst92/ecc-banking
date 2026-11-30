@@ -80,7 +80,7 @@ if [ -f "$APP_DIR/deploy/nginx-vhost.conf" ]; then
   sudo rm -f /etc/nginx/sites-enabled/default
   sudo nginx -t && sudo systemctl reload nginx
 else
-  echo "  ⚠ deploy/nginx-vhost.conf belum ada — clone repo dulu, jalankan ulang"
+  echo "  [!] deploy/nginx-vhost.conf belum ada — clone repo dulu, jalankan ulang"
 fi
 
 # ── 7. Firewall ──
@@ -104,7 +104,7 @@ sudo env PATH=$PATH:/usr/bin pm2 startup systemd -u "$APP_USER" --hp /home/"$APP
 
 echo ""
 echo "═══════════════════════════════════════════════════════"
-echo "✅ Bootstrap selesai. Langkah berikutnya:"
+echo "[OK] Bootstrap selesai. Langkah berikutnya:"
 echo "═══════════════════════════════════════════════════════"
 echo ""
 echo "1. Pastikan DNS A record:"

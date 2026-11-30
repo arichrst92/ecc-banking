@@ -25,11 +25,11 @@ const out = process.argv[3] || src.replace(/\.enc$/, "") || `${src}.dump`;
 
 try {
   await decryptFile(resolve(src), resolve(out));
-  console.log(`✅ Berhasil dibuka → ${out}`);
+  console.log(`[OK] Berhasil dibuka → ${out}`);
   console.log(`\nRestore ke database baru (tidak menimpa yang berjalan):`);
   console.log(`  createdb ecc_finance_restore`);
   console.log(`  pg_restore --no-owner --no-privileges -d ecc_finance_restore ${out}`);
 } catch (e) {
-  console.error(`❌ ${e?.message ?? e}`);
+  console.error(`[GAGAL] ${e?.message ?? e}`);
   process.exit(1);
 }

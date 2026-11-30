@@ -1,3 +1,4 @@
+import { AlertTriangle, DollarSign, Download, FolderOpen, StickyNote, X } from "lucide-react";
 import Link from "next/link";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -221,7 +222,7 @@ export default async function TransaksiPage({
               <div>Dicetak: {printedAt}</div>
               <div>Oleh: {session.role === "global" ? "Global Admin" : "Cabang"}</div>
               {viewMode === "usd" && (
-                <div className="font-semibold text-black mt-1">💲 Semua nilai dalam USD (converted)</div>
+                <div className="font-semibold text-black mt-1"><DollarSign className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Semua nilai dalam USD (konversi)</div>
               )}
             </div>
           </div>
@@ -310,7 +311,7 @@ export default async function TransaksiPage({
       {/* Action bar — export PDF server-side */}
       <div className="flex justify-end gap-2 mb-4 print-hide">
         <a href={exportPdfUrl} className="btn btn-primary" target="_blank" rel="noopener">
-          ⬇ Export PDF ({totalCount})
+          <Download className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Export PDF ({totalCount})
         </a>
       </div>
 
@@ -326,11 +327,11 @@ export default async function TransaksiPage({
       )}
 
       {uploadInfo && (
-        <div className="card bg-brand-orange-soft border-brand-orange/30 mb-4 print-hide">
+        <div className="card grad-soft mb-4 print-hide">
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="text-[12px] font-semibold text-navy">
-                📂 Filter Upload: <span className="text-brand-orange">{uploadInfo.filename}</span>
+                <FolderOpen className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Filter Upload: <span className="text-brand-orange">{uploadInfo.filename}</span>
               </div>
               <div className="text-[11px] text-ink-2 mt-0.5">
                 {uploadInfo.branch_name} · {uploadInfo.bank} {uploadInfo.account_number} ·{" "}
@@ -338,7 +339,7 @@ export default async function TransaksiPage({
               </div>
             </div>
             <Link href="/transaksi" className="btn btn-outline btn-sm">
-              ✕ Hapus filter upload
+              <X className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Hapus filter upload
             </Link>
           </div>
         </div>
@@ -511,12 +512,12 @@ export default async function TransaksiPage({
                     <td className="py-2 px-2 max-w-md">
                       <div className="line-clamp-2" title={t.description}>{t.description}</div>
                       {t.note && (
-                        <div className="text-[10px] text-info italic mt-0.5">📝 {t.note}</div>
+                        <div className="text-[10px] text-info italic mt-0.5"><StickyNote className="mr-0.5 inline-block h-3 w-3 align-[-2px]" aria-hidden />{t.note}</div>
                       )}
                       {t.is_anomaly && (
                         <div className="flex gap-1 mt-1 flex-wrap">
                           {t.anomaly_reasons.map((r) => (
-                            <span key={r} className="chip chip-amber">⚠ {r}</span>
+                            <span key={r} className="chip chip-amber"><AlertTriangle className="mr-0.5 inline-block h-3 w-3 align-[-2px]" aria-hidden />{r}</span>
                           ))}
                         </div>
                       )}
