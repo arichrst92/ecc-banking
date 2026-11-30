@@ -2,7 +2,8 @@ import type { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import PDFDocument from "pdfkit";
-import { getSession } from "@/lib/session";
+import { getActiveSession } from "@/lib/session";
+import { currentMonthRange, isValidISODate, nowLabel } from "@/lib/format";
 import { query, queryOne } from "@/lib/db";
 import { buildTxWhere } from "@/lib/hierarchy";
 import { getViewMode } from "@/lib/view-mode";
@@ -12,11 +13,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 function defaultPeriod() {
-  const now = new Date();
-  const from = new Date(now.getFullYear(), now.getMonth(), 1);
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  const fmt = (d: Date) => d.toISOString().split("T")[0];
-  return { from: fmt(from), to: fmt(to) };
+  // Bulan berjalan menurut zona aplikasi (WIB) — bukan toISOString() yang mundur 1 hari.
+  return currentMonthRange();
 }
 
 type Agg = { currency: string; total_in: string; total_out: string; tx_count: number };
@@ -32,15 +30,17 @@ type Block = {
 };
 
 export async function GET(request: NextRequest) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) return Response.redirect(new URL("/login", request.url));
 
   const sp = request.nextUrl.searchParams;
   const isGlobal = session.role === "global";
 
+  const def = defaultPeriod();
+  const qFrom = sp.get("from"), qTo = sp.get("to");
   const period = {
-    from: sp.get("from") || defaultPeriod().from,
-    to: sp.get("to") || defaultPeriod().to,
+    from: isValidISODate(qFrom) ? qFrom : def.from,
+    to: isValidISODate(qTo) ? qTo : def.to,
   };
   const filterBranchId = isGlobal ? (sp.get("branch_id") ? Number(sp.get("branch_id")) : null) : session.branchId ?? null;
   const filterSegmentId = sp.get("segment_id") ? Number(sp.get("segment_id")) : null;
@@ -208,7 +208,7 @@ export async function GET(request: NextRequest) {
   // Header dokumen
   doc.font("Helvetica-Bold").fontSize(15).fillColor("#1a1a1a").text("ECC Global Finance", M, M);
   doc.font("Helvetica").fontSize(10).fillColor("#4a4a4a").text("Laporan Keuangan", M, doc.y + 1);
-  doc.fontSize(8).fillColor("#8a8a8a").text(`Dicetak: ${new Date().toLocaleString("id-ID")}`, M, doc.y + 2);
+  doc.fontSize(8).fillColor("#8a8a8a").text(`Dicetak: ${nowLabel()}`, M, doc.y + 2);
   doc.moveDown(0.5);
   doc.font("Helvetica").fontSize(9).fillColor("#1a1a1a");
   const ctx = [

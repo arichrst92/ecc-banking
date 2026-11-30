@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LoadingButton } from "@/components/loading-button";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -215,64 +216,67 @@ export default async function KategoriPage({
       )}
 
       <div className="card">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kode</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Grup</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tipe</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kata Kunci</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Priority</th>
-              <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {categories.map((c) => (
-              <tr key={c.id} className="border-b border-line hover:bg-cream">
-                <td className="py-2.5 px-2 text-ink-2 font-mono text-[12px]">{c.account_code ?? "—"}</td>
-                <td className="py-2.5 px-2">
-                  <span
-                    className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle"
-                    style={{ background: c.color }}
-                  />
-                  <span className="font-medium">{c.name}</span>
-                  {c.is_system && <span className="ml-2 chip chip-gray">system</span>}
-                </td>
-                <td className="py-2.5 px-2 text-ink-2 text-[11px]">{c.group_name ?? "—"}</td>
-                <td className="py-2.5 px-2 text-ink-2">{c.type}</td>
-                <td className="py-2.5 px-2 text-ink-2 text-[11px]">
-                  {c.keywords.join(", ") || "—"}
-                </td>
-                <td className="py-2.5 px-2 text-ink-2">{c.priority}</td>
-                <td className="py-2.5 px-2 text-right">
-                  {!c.is_system && (
-                    <div className="inline-flex gap-1.5">
-                      <Link
-                        href={`/kategori?edit=${c.id}`}
-                        className="btn btn-outline btn-sm"
-                      >
-                        Edit
-                      </Link>
-                      <form
-                        action={deleteCategoryAction.bind(null, c.id)}
-                        className="inline"
-                      >
-                        <button
-                          type="submit"
-                          className="btn btn-danger btn-sm"
-                          // eslint-disable-next-line @next/next/no-html-link-for-pages
-                        >
-                          Hapus
-                        </button>
-                      </form>
-                    </div>
-                  )}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="border-b border-line">
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kode</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Grup</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tipe</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kata Kunci</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Priority</th>
+                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Aksi</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {categories.map((c) => (
+                <tr key={c.id} className="border-b border-line hover:bg-cream">
+                  <td className="py-2.5 px-2 text-ink-2 font-mono text-[12px]">{c.account_code ?? "—"}</td>
+                  <td className="py-2.5 px-2">
+                    <span
+                      className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle"
+                      style={{ background: c.color }}
+                    />
+                    <span className="font-medium">{c.name}</span>
+                    {c.is_system && <span className="ml-2 chip chip-gray">system</span>}
+                  </td>
+                  <td className="py-2.5 px-2 text-ink-2 text-[11px]">{c.group_name ?? "—"}</td>
+                  <td className="py-2.5 px-2 text-ink-2">{c.type}</td>
+                  <td className="py-2.5 px-2 text-ink-2 text-[11px]">
+                    {c.keywords.join(", ") || "—"}
+                  </td>
+                  <td className="py-2.5 px-2 text-ink-2">{c.priority}</td>
+                  <td className="py-2.5 px-2 text-right">
+                    {!c.is_system && (
+                      <div className="inline-flex gap-1.5">
+                        <Link
+                          href={`/kategori?edit=${c.id}`}
+                          className="btn btn-outline btn-sm"
+                        >
+                          Edit
+                        </Link>
+                        <form
+                          action={deleteCategoryAction.bind(null, c.id)}
+                          className="inline"
+                        >
+                          <LoadingButton
+                            variant="danger"
+                            size="sm"
+                            loadingText="Menghapus..."
+                            confirm={`Hapus kategori "${c.name}"?\n\nTidak bisa dihapus kalau masih dipakai transaksi.`}
+                          >
+                            Hapus
+                          </LoadingButton>
+                        </form>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </>
   );

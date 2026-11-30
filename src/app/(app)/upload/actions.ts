@@ -3,13 +3,14 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, queryOne, tx } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { getActiveSession } from "@/lib/session";
 import { logAudit } from "@/lib/audit";
+import { recalcAccountBalance } from "@/lib/account-balance";
 import { detectAndParse } from "@/parsers/registry";
 import { saveUploadFile, deleteUploadFile, toParsableText } from "@/lib/upload-storage";
 
 export async function uploadFileAction(formData: FormData) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) redirect("/login");
 
   const file = formData.get("file") as File | null;
@@ -164,12 +165,16 @@ export async function uploadFileAction(formData: FormData) {
 }
 
 /**
- * Hapus upload + cascade hapus semua transaksi terkait + hapus file raw.
- * Boleh untuk status: pending / success / failed (skip 'processing' karena race condition).
- * Recalculate current_balance akun setelah hapus.
+ * "Hapus" upload.
+ *  - Upload sukses → DIARSIPKAN (soft-delete): transaksinya ditandai archived_at,
+ *    file mentah tetap disimpan, dan bisa dipulihkan lewat restoreUploadAction.
+ *  - Upload pending/failed (belum ada transaksi) → dihapus permanen.
+ *  - Upload 'processing' hanya boleh dihapus kalau macet > 10 menit
+ *    (proses confirm berjalan dalam 1 transaksi DB, jadi kalau macet tidak ada
+ *    transaksi yang setengah tersimpan).
  */
 export async function deleteUploadAction(uploadId: number) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) redirect("/login");
 
   const upload = await queryOne<{
@@ -179,79 +184,55 @@ export async function deleteUploadAction(uploadId: number) {
     filename: string;
     status: "pending" | "processing" | "success" | "failed";
     storage_path: string | null;
-    tx_inserted: number;
+    archived_at: string | null;
+    stuck: boolean;
   }>(
-    `SELECT id, account_id, branch_id, filename, status, storage_path, tx_inserted
+    `SELECT id, account_id, branch_id, filename, status, storage_path, archived_at,
+            (uploaded_at < NOW() - INTERVAL '10 minutes') AS stuck
        FROM uploads WHERE id = $1`,
     [uploadId]
   );
 
-  if (!upload) {
-    redirect("/upload?err=Upload%20tidak%20ditemukan");
-  }
-
-  // RBAC
+  if (!upload) redirect("/upload?err=Upload%20tidak%20ditemukan");
   if (session.role === "branch" && upload.branch_id !== session.branchId) {
     redirect("/upload?err=Akses%20ditolak");
   }
-
-  // Jangan hapus saat sedang processing — race condition risk
-  if (upload.status === "processing") {
-    redirect(
-      `/upload?err=${encodeURIComponent(
-        "Upload sedang diproses. Tunggu sampai selesai sebelum dihapus."
-      )}`
-    );
+  if (upload.archived_at) redirect("/upload?err=Upload%20sudah%20diarsipkan");
+  if (upload.status === "processing" && !upload.stuck) {
+    redirect(`/upload?err=${encodeURIComponent("Upload sedang diproses. Tunggu sampai selesai sebelum dihapus.")}`);
   }
 
-  // Count transaksi yang akan ter-delete (untuk audit log)
-  const txRow = await queryOne<{ count: string }>(
-    `SELECT COUNT(*)::TEXT AS count FROM transactions WHERE upload_id = $1`,
-    [uploadId]
-  );
-  const txCount = Number(txRow?.count ?? 0);
-
-  // Delete dalam 1 transaction:
-  // 1) Transactions (FK ON DELETE RESTRICT memaksa kita hapus dulu)
-  // 2) Uploads row
-  // 3) Recalculate accounts.current_balance dari sisa transaksi (kalau ada)
+  let txCount = 0;
   try {
     await tx(async (client) => {
-      await client.query(`DELETE FROM transactions WHERE upload_id = $1`, [uploadId]);
-      await client.query(`DELETE FROM uploads WHERE id = $1`, [uploadId]);
-
-      // Set current_balance ke balance transaksi terakhir yg masih ada untuk akun ini
-      // (atau 0 kalau sudah tidak ada transaksi sama sekali)
-      await client.query(
-        `UPDATE accounts a
-            SET current_balance = COALESCE((
-                  SELECT t.balance FROM transactions t
-                   WHERE t.account_id = a.id AND t.balance IS NOT NULL
-                   ORDER BY t.tx_date DESC, t.id DESC
-                   LIMIT 1
-                ), 0),
-                last_synced_at = (
-                  SELECT MAX(processed_at) FROM uploads u
-                   WHERE u.account_id = a.id AND u.status = 'success'
-                )
-          WHERE a.id = $1`,
-        [upload.account_id]
-      );
+      if (upload.status === "success") {
+        const r = await client.query(
+          `UPDATE transactions SET archived_at = NOW()
+            WHERE upload_id = $1 AND archived_at IS NULL`,
+          [uploadId]
+        );
+        txCount = r.rowCount ?? 0;
+        await client.query(`UPDATE uploads SET archived_at = NOW() WHERE id = $1`, [uploadId]);
+      } else {
+        // pending / failed / processing-macet: belum ada transaksi tersimpan
+        await client.query(`DELETE FROM transactions WHERE upload_id = $1`, [uploadId]);
+        await client.query(`DELETE FROM uploads WHERE id = $1`, [uploadId]);
+      }
+      await recalcAccountBalance(client, upload.account_id);
     });
   } catch (e: any) {
     redirect(`/upload?err=${encodeURIComponent("Gagal hapus: " + e.message)}`);
   }
 
-  // Hapus file fisik (best-effort, tidak block kalau gagal)
-  await deleteUploadFile(upload.storage_path);
+  if (upload.status !== "success") await deleteUploadFile(upload.storage_path);
 
-  await logAudit(session, "delete_upload", {
+  await logAudit(session, upload.status === "success" ? "archive_upload" : "delete_upload", {
     target_table: "uploads",
     target_id: uploadId,
     details: {
       filename: upload.filename,
       status_at_delete: upload.status,
-      tx_deleted: txCount,
+      tx_archived: txCount,
       account_id: upload.account_id,
     },
   });
@@ -260,10 +241,53 @@ export async function deleteUploadAction(uploadId: number) {
   revalidatePath("/transaksi");
   revalidatePath("/dashboard");
   revalidatePath("/laporan");
+  revalidatePath("/fiskal");
 
   redirect(
     `/upload?msg=${encodeURIComponent(
-      `Upload "${upload.filename}" dihapus${txCount > 0 ? ` beserta ${txCount} transaksi terkait` : ""}`
+      upload.status === "success"
+        ? `Upload "${upload.filename}" diarsipkan (${txCount} transaksi disembunyikan). Bisa dipulihkan dari daftar Arsip.`
+        : `Upload "${upload.filename}" dihapus`
     )}`
   );
+}
+
+/** Pulihkan upload yang diarsipkan beserta transaksinya. */
+export async function restoreUploadAction(uploadId: number) {
+  const session = await getActiveSession();
+  if (!session) redirect("/login");
+
+  const upload = await queryOne<{ id: number; account_id: number; branch_id: number; filename: string; archived_at: string | null }>(
+    `SELECT id, account_id, branch_id, filename, archived_at FROM uploads WHERE id = $1`,
+    [uploadId]
+  );
+  if (!upload) redirect("/upload?err=Upload%20tidak%20ditemukan");
+  if (session.role === "branch" && upload.branch_id !== session.branchId) {
+    redirect("/upload?err=Akses%20ditolak");
+  }
+  if (!upload.archived_at) redirect("/upload?err=Upload%20tidak%20dalam%20arsip");
+
+  let txCount = 0;
+  await tx(async (client) => {
+    const r = await client.query(
+      `UPDATE transactions SET archived_at = NULL WHERE upload_id = $1 AND archived_at IS NOT NULL`,
+      [uploadId]
+    );
+    txCount = r.rowCount ?? 0;
+    await client.query(`UPDATE uploads SET archived_at = NULL WHERE id = $1`, [uploadId]);
+    await recalcAccountBalance(client, upload.account_id);
+  });
+
+  await logAudit(session, "restore_upload", {
+    target_table: "uploads",
+    target_id: uploadId,
+    details: { filename: upload.filename, tx_restored: txCount, account_id: upload.account_id },
+  });
+
+  revalidatePath("/upload");
+  revalidatePath("/transaksi");
+  revalidatePath("/dashboard");
+  revalidatePath("/laporan");
+  revalidatePath("/fiskal");
+  redirect(`/upload?msg=${encodeURIComponent(`Upload "${upload.filename}" dipulihkan (${txCount} transaksi)`)}`);
 }

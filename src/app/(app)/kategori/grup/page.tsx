@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LoadingButton } from "@/components/loading-button";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -93,38 +94,47 @@ export default async function GrupPage({
       )}
 
       <div className="card">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Jenis</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Urutan</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kategori</th>
-              <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g) => (
-              <tr key={g.id} className="border-b border-line hover:bg-cream">
-                <td className="py-2.5 px-2 font-medium">{g.name}</td>
-                <td className="py-2.5 px-2 text-ink-2">{KIND_LABEL[g.kind] ?? g.kind}</td>
-                <td className="py-2.5 px-2 text-ink-2">{g.display_order}</td>
-                <td className="py-2.5 px-2 text-ink-2">{g.cat_count}</td>
-                <td className="py-2.5 px-2 text-right">
-                  <div className="inline-flex gap-1.5">
-                    <Link href={`/kategori/grup?edit=${g.id}`} className="btn btn-outline btn-sm">Edit</Link>
-                    <form action={deleteGroupAction.bind(null, g.id)} className="inline">
-                      <button type="submit" className="btn btn-danger btn-sm">Hapus</button>
-                    </form>
-                  </div>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="border-b border-line">
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Jenis</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Urutan</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kategori</th>
+                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Aksi</th>
               </tr>
-            ))}
-            {groups.length === 0 && (
-              <tr><td colSpan={5} className="py-6 text-center text-ink-3 text-[12px]">Belum ada grup.</td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {groups.map((g) => (
+                <tr key={g.id} className="border-b border-line hover:bg-cream">
+                  <td className="py-2.5 px-2 font-medium">{g.name}</td>
+                  <td className="py-2.5 px-2 text-ink-2">{KIND_LABEL[g.kind] ?? g.kind}</td>
+                  <td className="py-2.5 px-2 text-ink-2">{g.display_order}</td>
+                  <td className="py-2.5 px-2 text-ink-2">{g.cat_count}</td>
+                  <td className="py-2.5 px-2 text-right">
+                    <div className="inline-flex gap-1.5">
+                      <Link href={`/kategori/grup?edit=${g.id}`} className="btn btn-outline btn-sm">Edit</Link>
+                      <form action={deleteGroupAction.bind(null, g.id)} className="inline">
+                        <LoadingButton
+                          variant="danger"
+                          size="sm"
+                          loadingText="Menghapus..."
+                          confirm={`Hapus grup "${g.name}"?\n\n${g.cat_count} kategori di grup ini akan menjadi "tanpa grup" (kategorinya tidak terhapus).`}
+                        >
+                          Hapus
+                        </LoadingButton>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {groups.length === 0 && (
+                <tr><td colSpan={5} className="py-6 text-center text-ink-3 text-[12px]">Belum ada grup.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </>
   );

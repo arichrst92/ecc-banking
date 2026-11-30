@@ -8,7 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { SegmentSchema } from "@/lib/validation";
 
 export async function createSegmentAction(branchId: number, formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = SegmentSchema.safeParse({
     name: formData.get("name"),
@@ -43,7 +43,7 @@ export async function createSegmentAction(branchId: number, formData: FormData) 
 }
 
 export async function updateSegmentAction(branchId: number, segmentId: number, formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = SegmentSchema.safeParse({
     name: formData.get("name"),
@@ -79,7 +79,7 @@ export async function updateSegmentAction(branchId: number, segmentId: number, f
 }
 
 export async function deleteSegmentAction(branchId: number, segmentId: number) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const seg = await queryOne<{ name: string }>(
     `SELECT name FROM segments WHERE id=$1 AND branch_id=$2`, [segmentId, branchId]

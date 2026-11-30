@@ -5,7 +5,7 @@ import { query } from "@/lib/db";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { LoadingButton } from "@/components/loading-button";
 import { FormPendingOverlay } from "@/components/form-pending-overlay";
-import { uploadFileAction, deleteUploadAction } from "./actions";
+import { uploadFileAction, deleteUploadAction, restoreUploadAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,21 +27,30 @@ type RecentUpload = {
   currency: string;
   opening_balance: string | null;
   closing_balance: string | null;
+  archived_at: string | null;
+  stuck: boolean;
 };
 
 export default async function UploadPage({
   searchParams,
 }: {
-  searchParams: { err?: string; msg?: string };
+  searchParams: { err?: string; msg?: string; arsip?: string };
 }) {
   const session = getSession()!;
 
   // Recent uploads (filter by branch kalau role branch)
-  const where = session.role === "branch" ? `WHERE u.branch_id = $1` : "";
-  const params = session.role === "branch" ? [session.branchId] : [];
+  const showArchived = searchParams.arsip === "1";
+  const conds = [showArchived ? "u.archived_at IS NOT NULL" : "u.archived_at IS NULL"];
+  const params: unknown[] = [];
+  if (session.role === "branch") {
+    params.push(session.branchId);
+    conds.push(`u.branch_id = $${params.length}`);
+  }
+  const where = `WHERE ${conds.join(" AND ")}`;
   const recent = await query<RecentUpload>(
     `SELECT u.id, u.filename, u.status, u.tx_inserted, u.tx_duplicates, u.parser_name,
-            u.uploaded_at, u.currency, u.opening_balance, u.closing_balance,
+            u.uploaded_at, u.currency, u.opening_balance, u.closing_balance, u.archived_at,
+            (u.status = 'processing' AND u.uploaded_at < NOW() - INTERVAL '10 minutes') AS stuck,
             b.name AS branch_name, b.code AS branch_code,
             s.name AS segment_name, ss.name AS sub_name,
             a.bank, a.account_number, a.purpose AS account_purpose
@@ -51,8 +60,8 @@ export default async function UploadPage({
        JOIN segments s ON s.id = ss.segment_id
        JOIN branches b ON b.id = u.branch_id
        ${where}
-       ORDER BY u.uploaded_at DESC
-       LIMIT 15`,
+       ORDER BY COALESCE(u.archived_at, u.uploaded_at) DESC
+       LIMIT 30`,
     params
   );
 
@@ -61,7 +70,7 @@ export default async function UploadPage({
       <Topbar
         title="Upload Mutasi"
         role={session.role}
-        subtitle="Pilih file mutasi rekening. Format support: BCA CSV."
+        subtitle="Pilih file mutasi rekening (CSV atau PDF e-statement). Format baru dipelajari otomatis."
       />
 
       {searchParams.err && (
@@ -160,9 +169,19 @@ export default async function UploadPage({
       </div>
 
       <div className="card">
-        <h3 className="font-semibold text-[14px] mb-3">Upload Terakhir</h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-[14px]">{showArchived ? "Arsip Upload" : "Upload Terakhir"}</h3>
+          <Link href={showArchived ? "/upload" : "/upload?arsip=1"} className="btn btn-outline btn-sm">
+            {showArchived ? "← Upload aktif" : "🗄 Lihat Arsip"}
+          </Link>
+        </div>
+        {showArchived && (
+          <p className="mb-3 text-[11px] text-ink-3">
+            Upload yang diarsipkan tidak dihitung di laporan. Klik <b>Pulihkan</b> untuk mengembalikan transaksinya.
+          </p>
+        )}
         {recent.length === 0 ? (
-          <p className="text-[12px] text-ink-3">Belum ada upload.</p>
+          <p className="text-[12px] text-ink-3">{showArchived ? "Arsip kosong." : "Belum ada upload."}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-[12px]">
@@ -216,6 +235,7 @@ export default async function UploadPage({
                       >
                         {r.status}
                       </span>
+                      {r.archived_at && <div className="mt-1"><span className="chip chip-gray">diarsipkan</span></div>}
                     </td>
                     <td className="py-2.5 px-2 text-right">
                       <div className="font-semibold">{r.tx_inserted}</div>
@@ -230,7 +250,7 @@ export default async function UploadPage({
                             Review
                           </Link>
                         )}
-                        {r.status === "success" && r.tx_inserted > 0 && (
+                        {r.status === "success" && r.tx_inserted > 0 && !r.archived_at && (
                           <Link
                             href={`/transaksi?upload_id=${r.id}`}
                             className="btn btn-primary btn-sm"
@@ -238,19 +258,30 @@ export default async function UploadPage({
                             👁 Lihat Transaksi
                           </Link>
                         )}
-                        {r.status !== "processing" && (
+                        {r.archived_at ? (
+                          <form action={restoreUploadAction.bind(null, r.id)} className="inline">
+                            <LoadingButton
+                              variant="success"
+                              size="sm"
+                              loadingText="Memulihkan..."
+                              confirm={`Pulihkan upload "${r.filename}" beserta transaksinya?`}
+                            >
+                              ↩ Pulihkan
+                            </LoadingButton>
+                          </form>
+                        ) : (r.status !== "processing" || r.stuck) && (
                           <form action={deleteUploadAction.bind(null, r.id)} className="inline">
                             <LoadingButton
                               variant="danger"
                               size="sm"
-                              loadingText="Menghapus..."
+                              loadingText="Memproses..."
                               confirm={
                                 r.status === "success"
-                                  ? `Hapus upload "${r.filename}"?\n\n${r.tx_inserted} transaksi yang sudah masuk akan IKUT TERHAPUS dan saldo akun akan di-recalculate.\n\nAksi ini tidak bisa di-undo.`
-                                  : `Hapus upload "${r.filename}"?\n\nUpload ini masih ${r.status}, belum ada transaksi tersimpan.`
+                                  ? `Arsipkan upload "${r.filename}"?\n\n${r.tx_inserted} transaksi akan disembunyikan dari semua laporan dan saldo akun dihitung ulang.\n\nBisa dipulihkan kapan saja dari menu Arsip.`
+                                  : `Hapus upload "${r.filename}"?\n\nUpload ini masih ${r.stuck ? "macet di processing" : r.status}, belum ada transaksi tersimpan.`
                               }
                             >
-                              Hapus
+                              {r.status === "success" ? "Arsipkan" : "Hapus"}
                             </LoadingButton>
                           </form>
                         )}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LoadingButton } from "@/components/loading-button";
 import { notFound, redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -175,7 +176,7 @@ export default async function TipeDanaDetailPage({
         <div className="space-y-3">
           {subs.map((s) => (
             <div key={s.id} className="card">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-navy text-[14px]">{s.name}</span>
@@ -208,7 +209,7 @@ export default async function TipeDanaDetailPage({
                     action={deleteSubSegmentAction.bind(null, branchId, segmentId, s.id)}
                     className="inline"
                   >
-                    <button type="submit" className="btn btn-danger btn-sm">Hapus</button>
+                    <LoadingButton variant="danger" size="sm" loadingText="Menghapus..." confirm={`Hapus Sub Tipe Dana "${s.name}"?`}>Hapus</LoadingButton>
                   </form>
                 </div>
               </div>

@@ -3,8 +3,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, queryOne, query, tx } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { getActiveSession } from "@/lib/session";
 import { logAudit } from "@/lib/audit";
+import { recalcAccountBalance } from "@/lib/account-balance";
 import { detectAndParse } from "@/parsers/registry";
 import { readUploadFile, deleteUploadFile } from "@/lib/upload-storage";
 import { categorize } from "@/parsers/categorizer";
@@ -13,7 +14,7 @@ import { computeDupHash } from "@/lib/dup-hash";
 import type { Category } from "@/lib/types";
 
 export async function confirmUploadAction(uploadId: number) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) redirect("/login");
 
   const upload = await queryOne<{
@@ -45,8 +46,14 @@ export async function confirmUploadAction(uploadId: number) {
     redirect("/upload?err=Akses%20ditolak");
   }
 
-  // Mark processing
-  await db.query(`UPDATE uploads SET status='processing' WHERE id = $1`, [uploadId]);
+  // Mark processing — atomik: hanya 1 request yang boleh lolos (cegah double-submit)
+  const claimed = await db.query(
+    `UPDATE uploads SET status='processing' WHERE id = $1 AND status = 'pending' RETURNING id`,
+    [uploadId]
+  );
+  if (!claimed.rowCount) {
+    redirect(`/upload?err=${encodeURIComponent("Upload ini sedang/ sudah diproses oleh permintaan lain")}`);
+  }
 
   let content: string;
   try {
@@ -92,7 +99,6 @@ export async function confirmUploadAction(uploadId: number) {
   let duplicates = 0;
   let actualDebitSum = 0;
   let actualCreditSum = 0;
-  let lastBalance: number | null = null;
 
   try {
     await tx(async (client) => {
@@ -126,7 +132,12 @@ export async function confirmUploadAction(uploadId: number) {
            ) VALUES (
              $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15
            )
-           ON CONFLICT (dup_hash) DO NOTHING
+           ON CONFLICT (dup_hash) DO UPDATE
+             SET archived_at = NULL,
+                 upload_id   = EXCLUDED.upload_id,
+                 branch_id   = EXCLUDED.branch_id,
+                 category_id = EXCLUDED.category_id
+           WHERE transactions.archived_at IS NOT NULL   -- hidupkan lagi transaksi yang diarsipkan
            RETURNING id`,
           [
             upload.account_id, upload.branch_id, upload.id, catId, parsed.currency,
@@ -140,7 +151,6 @@ export async function confirmUploadAction(uploadId: number) {
 
         actualDebitSum += t.debit;
         actualCreditSum += t.credit;
-        if (t.balance !== null) lastBalance = t.balance;
       }
 
       // Balance check
@@ -150,16 +160,6 @@ export async function confirmUploadAction(uploadId: number) {
       const balanceOk = upload.closing_balance !== null
         ? Math.abs(close - computed) <= 1
         : null;
-
-      // Update accounts: current_balance, last_synced_at
-      // (currency tidak diubah — sekarang manual di Kelola Rekening)
-      await client.query(
-        `UPDATE accounts
-            SET current_balance = COALESCE($1, current_balance),
-                last_synced_at = NOW()
-          WHERE id = $2`,
-        [lastBalance, upload.account_id]
-      );
 
       // Update uploads: status=success
       await client.query(
@@ -173,6 +173,9 @@ export async function confirmUploadAction(uploadId: number) {
           WHERE id = $4`,
         [inserted, duplicates, balanceOk, upload.id]
       );
+
+      // Saldo akun dihitung dari transaksi terbaru per tanggal (bukan urutan upload)
+      await recalcAccountBalance(client, upload.account_id);
     });
   } catch (e: any) {
     await db.query(
@@ -207,7 +210,7 @@ export async function confirmUploadAction(uploadId: number) {
 }
 
 export async function cancelUploadAction(uploadId: number) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) redirect("/login");
 
   const upload = await queryOne<{

@@ -219,3 +219,18 @@
   width: auto; min-width: 0; max-width: none;
   left: auto;
 }
+
+/* Laporan Fiskal di HP: kolom beku dipersempit supaya data bulan tetap terlihat */
+@media (max-width: 640px) {
+  .fiskal-matrix th:nth-child(1),
+  .fiskal-matrix td:nth-child(1) { width: 48px; min-width: 48px; max-width: 48px; font-size: 10px; }
+  .fiskal-matrix th:nth-child(1) { font-size: 8.5px !important; padding-left: 4px !important; padding-right: 2px !important; }
+  .fiskal-matrix th:nth-child(2),
+  .fiskal-matrix td:nth-child(2) {
+    left: 48px;
+    width: 128px; min-width: 128px; max-width: 128px;
+    font-size: 11px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+}

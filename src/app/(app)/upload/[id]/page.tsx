@@ -90,7 +90,7 @@ export default async function UploadPreviewPage({
 
   // Status guards
   if (u.status === "success") {
-    redirect(`/transaksi?upload=${u.id}`);
+    redirect(`/transaksi?upload_id=${u.id}`);
   }
   if (u.status === "failed") {
     redirect(`/upload?err=${encodeURIComponent(`Upload ${u.id} gagal — silakan upload ulang`)}`);

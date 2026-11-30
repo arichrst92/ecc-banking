@@ -196,36 +196,38 @@ export default async function FormatProfileDetailPage({
         {history.length === 0 ? (
           <p className="text-[12px] text-ink-3">Belum ada upload yang pakai profile ini.</p>
         ) : (
-          <table className="w-full text-[12px]">
-            <thead>
-              <tr className="border-b border-line">
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Waktu</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cabang / Rekening</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">File</th>
-                <th className="text-center py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Status</th>
-                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tx</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((h) => (
-                <tr key={h.id} className="border-b border-line">
-                  <td className="py-2 px-2 text-ink-3">{formatDateTime(h.uploaded_at)}</td>
-                  <td className="py-2 px-2">
-                    {h.branch_name}<br />
-                    <span className="text-[10px] text-ink-3">{h.bank} · {h.account_number}</span>
-                  </td>
-                  <td className="py-2 px-2 text-ink-2 text-[11px]">{h.filename}</td>
-                  <td className="py-2 px-2 text-center">
-                    <span className={`chip ${
-                      h.status === "success" ? "chip-green" :
-                      h.status === "failed" ? "chip-red" : "chip-amber"
-                    }`}>{h.status}</span>
-                  </td>
-                  <td className="py-2 px-2 text-right">{h.tx_inserted}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[12px]">
+              <thead>
+                <tr className="border-b border-line">
+                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Waktu</th>
+                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cabang / Rekening</th>
+                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">File</th>
+                  <th className="text-center py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Status</th>
+                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tx</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {history.map((h) => (
+                  <tr key={h.id} className="border-b border-line">
+                    <td className="py-2 px-2 text-ink-3">{formatDateTime(h.uploaded_at)}</td>
+                    <td className="py-2 px-2">
+                      {h.branch_name}<br />
+                      <span className="text-[10px] text-ink-3">{h.bank} · {h.account_number}</span>
+                    </td>
+                    <td className="py-2 px-2 text-ink-2 text-[11px]">{h.filename}</td>
+                    <td className="py-2 px-2 text-center">
+                      <span className={`chip ${
+                        h.status === "success" ? "chip-green" :
+                        h.status === "failed" ? "chip-red" : "chip-amber"
+                      }`}>{h.status}</span>
+                    </td>
+                    <td className="py-2 px-2 text-right">{h.tx_inserted}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

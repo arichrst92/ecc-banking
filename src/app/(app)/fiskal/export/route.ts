@@ -1,9 +1,10 @@
 import type { NextRequest } from "next/server";
 import ExcelJS from "exceljs";
-import { getSession } from "@/lib/session";
+import { getActiveSession } from "@/lib/session";
+import { nowLabel } from "@/lib/format";
 import { queryOne } from "@/lib/db";
 import { getRates } from "@/lib/exchange-rate";
-import { FISCAL_MONTHS as MONTHS, computeFiscalMatrix } from "@/lib/fiscal";
+import { FISCAL_MONTHS as MONTHS, computeFiscalMatrix, summarizeFiscal, blockSubtotal } from "@/lib/fiscal";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -23,7 +24,7 @@ const NAVY_LT = "FFEAEAF0";
 const SUB_LT = "FFF6F5F0";
 
 export async function GET(request: NextRequest) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) return Response.redirect(new URL("/login", request.url));
 
   const sp = request.nextUrl.searchParams;
@@ -54,26 +55,11 @@ export async function GET(request: NextRequest) {
     branchLabel = "Cabang Anda";
   }
 
-  const { actual, budget, blocks } = await computeFiscalMatrix({ year, filterBranchId, displayCurrency, rates });
+  const { actual, budget, blocks, kindByCat, missingRates } = await computeFiscalMatrix({ year, filterBranchId, displayCurrency, rates });
   const matrix = view === "budget" ? budget : actual;
 
   const sum = (a: number[] | undefined) => (a ? a.reduce((s, x) => s + x, 0) : 0);
-  const sign = (k: string) => (k === "expense" ? -1 : 1);
-
-  let revTotal = 0;
-  let expTotal = 0;
-  const net = new Array(12).fill(0);
-  for (const blk of blocks) {
-    for (const c of blk.cats) {
-      const row = matrix.get(c.id);
-      if (!row) continue;
-      for (let i = 0; i < 12; i++) net[i] += sign(blk.kind) * row[i];
-      const t = sum(row);
-      if (blk.kind === "revenue") revTotal += t;
-      else if (blk.kind === "expense") expTotal += t;
-    }
-  }
-  const netTotal = revTotal - expTotal;
+  const { net, revTotal, expTotal, netTotal } = summarizeFiscal(matrix, blocks, kindByCat);
 
   // ── Build workbook ──
   const wb = new ExcelJS.Workbook();
@@ -101,7 +87,7 @@ export async function GET(request: NextRequest) {
   ws.mergeCells(title.number, 1, title.number, totalCols);
   ws.addRow([`Cabang: ${branchLabel}`]).font = { bold: true };
   ws.addRow([`Mata Uang: ${displayCurrency}`, `Tampilan: ${VIEW_LABEL[view]}`]);
-  ws.addRow([`Diekspor: ${new Date().toLocaleString("id-ID")}`]).font = { italic: true, color: { argb: "FF8A8A8A" }, size: 9 };
+  ws.addRow([`Diekspor: ${nowLabel()}`]).font = { italic: true, color: { argb: "FF8A8A8A" }, size: 9 };
   ws.addRow([]);
 
   const summary = ws.addRow(["Total Revenue", round(revTotal), "Total Expenses", round(expTotal), "Surplus/(Defisit)", round(netTotal)]);
@@ -109,6 +95,9 @@ export async function GET(request: NextRequest) {
   summary.getCell(2).numFmt = numFmt;
   summary.getCell(4).numFmt = numFmt;
   summary.getCell(6).numFmt = numFmt;
+  if (missingRates.length > 0) {
+    ws.addRow([`⚠ Kurs ${missingRates.join(", ")} belum diisi — nilai dalam mata uang tersebut tidak dihitung.`]).font = { italic: true, color: { argb: "FFC0392B" } };
+  }
   ws.addRow([]);
 
   // Header tabel
@@ -153,10 +142,9 @@ export async function GET(request: NextRequest) {
   } else {
     for (const blk of blocks) {
       styleGroup(ws.addRow([blk.name]));
-      const sub = new Array(12).fill(0);
+      const sub = blockSubtotal(blk, matrix, kindByCat);
       for (const c of blk.cats) {
         const row = matrix.get(c.id) ?? new Array(12).fill(0);
-        for (let i = 0; i < 12; i++) sub[i] += row[i];
         ws.addRow([c.account_code ?? "", c.name, ...row.map(monthCell), round(sum(row))]);
       }
       styleSubtotal(ws.addRow(["", `Subtotal ${blk.name}`, ...sub.map((v) => round(v)), round(sum(sub))]));

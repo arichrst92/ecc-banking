@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import ExcelJS from "exceljs";
-import { getSession } from "@/lib/session";
+import { getActiveSession } from "@/lib/session";
 import { queryOne } from "@/lib/db";
 import { getRates } from "@/lib/exchange-rate";
 import { computeMonthDetail } from "@/lib/fiscal-month";
@@ -13,7 +13,7 @@ function slug(s: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) return Response.redirect(new URL("/login", request.url));
 
   const sp = request.nextUrl.searchParams;
@@ -48,6 +48,7 @@ export async function GET(request: NextRequest) {
   t1.font = { bold: true, size: 14 };
   soa.addRow([`${d.monthName} ${year}`]).font = { bold: true };
   soa.addRow([`${branchLabel} · ${displayCurrency}`]).font = { italic: true, color: { argb: "FF8A8A8A" } };
+  if (d.missingRates.length > 0) soa.addRow([`⚠ Kurs ${d.missingRates.join(", ")} belum diisi — tidak dihitung.`]).font = { italic: true, color: { argb: "FFC0392B" } };
   soa.addRow([]);
   for (const blk of d.soaBlocks) {
     const h = soa.addRow([blk.name, "", ""]);

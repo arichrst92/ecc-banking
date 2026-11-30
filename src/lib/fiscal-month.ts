@@ -5,7 +5,7 @@
 
 import { query } from "./db";
 import { getRates, convertCurrency, toNumber, type RateMap } from "./exchange-rate";
-import { effKind, type CatRow } from "./fiscal";
+import { effKind, categoryValue, netSign, type CatRow, type Kind } from "./fiscal";
 
 export const MONTH_NAMES_ID = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -38,8 +38,11 @@ export interface MonthDetail {
   soaBlocks: SoABlock[];
   revTotal: number;
   expTotal: number;
+  otherTotal: number;
   net: number;
   ledger: LedgerAccount[];
+  /** Mata uang tanpa kurs — transaksinya tidak dihitung (konsisten dengan Laporan Fiskal). */
+  missingRates: string[];
 }
 
 export async function computeMonthDetail(opts: {
@@ -51,14 +54,14 @@ export async function computeMonthDetail(opts: {
 }): Promise<MonthDetail> {
   const { year, month, filterBranchId, displayCurrency } = opts;
   const rates = opts.rates ?? (await getRates());
-  const conv = (amt: string | number, cur: string) => convertCurrency(toNumber(amt), cur, displayCurrency, rates) ?? toNumber(amt);
+  const conv = (amt: string | number, cur: string) => convertCurrency(toNumber(amt), cur, displayCurrency, rates);
+  const missing = new Set<string>();
 
   const cats = await query<CatRow>(
     `SELECT c.id, c.name, c.type, c.account_code, c.group_id,
             g.name AS group_name, g.kind, g.display_order AS group_order
        FROM categories c
        LEFT JOIN category_groups g ON g.id = c.group_id
-      WHERE c.group_id IS NOT NULL
       ORDER BY g.display_order NULLS LAST, c.account_code NULLS LAST, c.priority, c.name`
   );
 
@@ -84,18 +87,20 @@ export async function computeMonthDetail(opts: {
     txParams
   );
 
-  const byCat = new Map<number, { income: number; expense: number }[]>();
   const txByCat = new Map<number, { date: string; desc: string; income: number; expense: number }[]>();
   for (const t of txns) {
     const income = conv(t.credit, t.currency);
     const expense = conv(t.debit, t.currency);
+    if (income === null || expense === null) { missing.add(t.currency); continue; }
     const arr = txByCat.get(t.category_id) ?? [];
     arr.push({ date: t.tx_date, desc: t.description, income, expense });
     txByCat.set(t.category_id, arr);
   }
 
-  // Ledger per akun (semua akun COA, termasuk yang kosong → mirror template)
-  const ledger: LedgerAccount[] = cats.map((c) => {
+  // Ledger per akun: semua akun COA (termasuk yang kosong → mirror template),
+  // plus kategori tanpa grup HANYA kalau ada transaksinya (mis. "Lain-lain").
+  const shown = cats.filter((c) => c.group_id !== null || (txByCat.get(c.id)?.length ?? 0) > 0);
+  const ledger: LedgerAccount[] = shown.map((c) => {
     const kind = effKind(c);
     const list = txByCat.get(c.id) ?? [];
     let bal = 0;
@@ -110,27 +115,30 @@ export async function computeMonthDetail(opts: {
     return { code: c.account_code, name: c.name, kind, txns: rows, totIncome, totExpense };
   });
 
-  // Statement of Activity: blok grup → kategori dengan total bulan
+  // Statement of Activity: blok grup → kategori dengan total bulan.
+  // Nilai pakai categoryValue() yang sama dengan Laporan Fiskal → angka konsisten.
   const blocks: SoABlock[] = [];
   const idx = new Map<string, SoABlock>();
   let revTotal = 0;
   let expTotal = 0;
-  for (const c of cats) {
-    const kind = effKind(c);
-    const key = c.group_name ?? "Lainnya";
+  let otherTotal = 0;
+  shown.forEach((c, i) => {
+    const kind: Kind = effKind(c);
+    const key = c.group_id ? (c.group_name ?? "Lainnya") : "Lainnya (tanpa grup)";
     let blk = idx.get(key);
     if (!blk) {
-      blk = { name: key, kind, cats: [], subtotal: 0 };
+      blk = { name: key, kind: c.group_id ? kind : "other", cats: [], subtotal: 0 };
       idx.set(key, blk);
       blocks.push(blk);
     }
-    const acc = ledger.find((l) => l.code === c.account_code && l.name === c.name);
-    const total = kind === "revenue" ? acc?.totIncome ?? 0 : kind === "expense" ? acc?.totExpense ?? 0 : (acc?.totIncome ?? 0) - (acc?.totExpense ?? 0);
+    const acc = ledger[i];
+    const total = categoryValue(kind, acc.totIncome, acc.totExpense);
     blk.cats.push({ code: c.account_code, name: c.name, total });
-    blk.subtotal += total;
+    blk.subtotal += blk.kind === "other" ? netSign(kind) * total : total;
     if (kind === "revenue") revTotal += total;
     else if (kind === "expense") expTotal += total;
-  }
+    else otherTotal += total;
+  });
 
   return {
     year,
@@ -140,7 +148,9 @@ export async function computeMonthDetail(opts: {
     soaBlocks: blocks,
     revTotal,
     expTotal,
-    net: revTotal - expTotal,
+    otherTotal,
+    net: revTotal - expTotal + otherTotal,
     ledger,
+    missingRates: [...missing].sort(),
   };
 }

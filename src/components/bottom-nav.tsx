@@ -78,7 +78,7 @@ export function BottomNav({ role, branchName }: { role: "global" | "branch"; bra
 
   const itemCls = (active: boolean) =>
     cn(
-      "flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 min-w-[48px] shrink-0 transition-colors",
+      "flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 sm:px-2 sm:py-1.5 min-w-[40px] sm:min-w-[48px] shrink-0 transition-colors",
       active ? "text-brand-yellow bg-brand-orange/20" : "text-white/55 hover:text-white hover:bg-white/10"
     );
 
@@ -89,11 +89,11 @@ export function BottomNav({ role, branchName }: { role: "global" | "branch"; bra
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-50 pointer-events-none print-hide">
-        <div className="relative mx-auto mb-3 w-fit max-w-[calc(100%-12px)] pointer-events-auto">
-          <nav className="flex items-stretch gap-0.5 overflow-x-auto rounded-2xl border border-white/10 bg-brand-black/95 px-1.5 py-1.5 shadow-2xl backdrop-blur-md no-scrollbar">
+        <div className="relative mx-auto mb-[calc(0.75rem+env(safe-area-inset-bottom))] w-fit max-w-[calc(100%-12px)] pointer-events-auto">
+          <nav aria-label="Menu utama" className="flex items-stretch gap-0 sm:gap-0.5 overflow-x-auto rounded-2xl border border-white/10 bg-brand-black/95 px-1 py-1 sm:px-1.5 sm:py-1.5 shadow-2xl backdrop-blur-md no-scrollbar">
             {/* Logo ECC */}
             <Link href="/dashboard" aria-label="ECC Global Finance" onClick={() => setOpen(null)} className="flex shrink-0 items-center self-center pl-1 pr-1.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white p-1 shadow-sm">
+              <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-white p-1 shadow-sm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/images/logo-ecc.webp" alt="ECC" className="max-h-full max-w-full object-contain" />
               </span>
@@ -101,9 +101,9 @@ export function BottomNav({ role, branchName }: { role: "global" | "branch"; bra
             <div className="mx-0.5 w-px shrink-0 self-stretch bg-white/10" />
 
             {MAIN.map((it) => (
-              <Link key={it.href} href={it.href} className={itemCls(isActive(it.href))} onClick={() => setOpen(null)}>
+              <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={itemCls(isActive(it.href))} onClick={() => setOpen(null)}>
                 <Icon name={it.icon} className="w-5 h-5" />
-                <span className="text-[9px] font-medium leading-none">{it.label}</span>
+                <span className="hidden sm:block text-[9px] font-medium leading-none">{it.label}</span>
               </Link>
             ))}
 
@@ -113,9 +113,11 @@ export function BottomNav({ role, branchName }: { role: "global" | "branch"; bra
                 className={itemCls(settingsActive || open === "settings")}
                 onClick={() => setOpen(open === "settings" ? null : "settings")}
                 aria-expanded={open === "settings"}
+                aria-label="Pengaturan"
+                title="Pengaturan"
               >
                 <Icon name="settings" className="w-5 h-5" />
-                <span className="text-[9px] font-medium leading-none">Pengaturan</span>
+                <span className="hidden sm:block text-[9px] font-medium leading-none">Pengaturan</span>
               </button>
             )}
 
@@ -126,9 +128,11 @@ export function BottomNav({ role, branchName }: { role: "global" | "branch"; bra
               className={itemCls(open === "account")}
               onClick={() => setOpen(open === "account" ? null : "account")}
               aria-expanded={open === "account"}
+              aria-label="Akun"
+              title="Akun"
             >
               <Icon name="account" className="w-5 h-5" />
-              <span className="text-[9px] font-medium leading-none">Akun</span>
+              <span className="hidden sm:block text-[9px] font-medium leading-none">Akun</span>
             </button>
           </nav>
 

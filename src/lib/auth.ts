@@ -4,6 +4,7 @@ import { createSession, setSessionCookie, type SessionRole } from "@/lib/session
 
 const LOGIN_WINDOW_MIN = 15;
 const LOGIN_MAX_FAIL = 5;
+const LOGIN_MAX_FAIL_PER_TARGET = 20;
 
 export type LoginInput = {
   scope: SessionRole;
@@ -30,6 +31,20 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   const failCount = Number(failRows[0]?.count ?? 0);
 
   if (failCount >= LOGIN_MAX_FAIL) {
+    await logAttempt(input, false);
+    return { ok: false, reason: "RATE_LIMITED" };
+  }
+
+  // Lockout per target (scope/cabang) dari SEMUA IP — mencegah brute force
+  // terdistribusi walau penyerang ganti-ganti IP.
+  const targetFail = await query<{ count: string }>(
+    `SELECT COUNT(*)::TEXT AS count FROM login_attempts
+      WHERE success = false AND created_at >= $1
+        AND attempted_scope = $2
+        AND attempted_branch_id IS NOT DISTINCT FROM $3`,
+    [since, input.scope, input.scope === "branch" ? input.branchId ?? null : null]
+  );
+  if (Number(targetFail[0]?.count ?? 0) >= LOGIN_MAX_FAIL_PER_TARGET) {
     await logAttempt(input, false);
     return { ok: false, reason: "RATE_LIMITED" };
   }

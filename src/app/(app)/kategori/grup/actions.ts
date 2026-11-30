@@ -8,7 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { CategoryGroupSchema } from "@/lib/validation";
 
 export async function createGroupAction(formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = CategoryGroupSchema.safeParse({
     name: formData.get("name"),
@@ -39,7 +39,7 @@ export async function createGroupAction(formData: FormData) {
 }
 
 export async function updateGroupAction(id: number, formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = CategoryGroupSchema.safeParse({
     name: formData.get("name"),
@@ -70,7 +70,7 @@ export async function updateGroupAction(id: number, formData: FormData) {
 }
 
 export async function deleteGroupAction(id: number) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
   // ON DELETE SET NULL → kategori yang pakai grup ini jadi tanpa grup (tidak terhapus).
   await db.query(`DELETE FROM category_groups WHERE id = $1`, [id]);
   await logAudit(session, "delete_category_group", {

@@ -2,7 +2,8 @@ import type { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import PDFDocument from "pdfkit";
-import { getSession } from "@/lib/session";
+import { getActiveSession } from "@/lib/session";
+import { nowLabel } from "@/lib/format";
 import { queryOne } from "@/lib/db";
 import { getRates } from "@/lib/exchange-rate";
 import { computeMonthDetail } from "@/lib/fiscal-month";
@@ -15,7 +16,7 @@ function slug(s: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) return Response.redirect(new URL("/login", request.url));
 
   const sp = request.nextUrl.searchParams;
@@ -72,7 +73,10 @@ export async function GET(request: NextRequest) {
   doc.font("Helvetica-Bold").fontSize(15).fillColor("#1a1a1a").text("ECC Global Finance", M, M);
   doc.font("Helvetica").fontSize(10).fillColor("#4a4a4a").text("Detail Fiskal — Statement of Activity & General Ledger", M, doc.y + 1);
   doc.fontSize(8.5).fillColor("#1a1a1a").text(`${d.monthName} ${year}  ·  ${branchLabel}  ·  ${displayCurrency}`, M, doc.y + 2);
-  doc.fontSize(7.5).fillColor("#8a8a8a").text(`Diekspor: ${new Date().toLocaleString("id-ID")}`, M, doc.y + 1);
+  doc.fontSize(7.5).fillColor("#8a8a8a").text(`Diekspor: ${nowLabel()}`, M, doc.y + 1);
+  if (d.missingRates.length > 0) {
+    doc.font("Helvetica-Oblique").fontSize(7.5).fillColor("#c0392b").text(`Kurs ${d.missingRates.join(", ")} belum diisi — tidak dihitung.`, M, doc.y + 2);
+  }
   doc.moveDown(0.6);
 
   // ── Statement of Activity ──

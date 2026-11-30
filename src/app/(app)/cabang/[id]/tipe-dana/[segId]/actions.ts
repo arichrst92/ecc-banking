@@ -11,7 +11,7 @@ const back = (b: number, s: number, qs = "") =>
   `/cabang/${b}/tipe-dana/${s}${qs}`;
 
 export async function createSubSegmentAction(branchId: number, segmentId: number, formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = SubSegmentSchema.safeParse({
     name: formData.get("name"),
@@ -46,7 +46,7 @@ export async function createSubSegmentAction(branchId: number, segmentId: number
 }
 
 export async function updateSubSegmentAction(branchId: number, segmentId: number, subId: number, formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = SubSegmentSchema.safeParse({
     name: formData.get("name"),
@@ -82,7 +82,7 @@ export async function updateSubSegmentAction(branchId: number, segmentId: number
 }
 
 export async function deleteSubSegmentAction(branchId: number, segmentId: number, subId: number) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const sub = await queryOne<{ name: string }>(
     `SELECT name FROM sub_segments WHERE id=$1 AND segment_id=$2`, [subId, segmentId]

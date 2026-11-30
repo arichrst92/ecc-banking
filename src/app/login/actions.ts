@@ -11,7 +11,11 @@ export async function loginAction(formData: FormData) {
   const code = String(formData.get("code") ?? "");
 
   const h = headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "0.0.0.0";
+  // IP klien: X-Real-IP di-set Nginx dari $remote_addr (tidak bisa dipalsukan).
+  // Fallback ke elemen TERAKHIR X-Forwarded-For (yang ditambahkan proxy kita),
+  // bukan elemen pertama yang bisa diisi bebas oleh klien.
+  const xff = (h.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const ip = h.get("x-real-ip")?.trim() || xff[xff.length - 1] || "0.0.0.0";
   const userAgent = h.get("user-agent") ?? undefined;
 
   const result = await login({ scope, branchId, code, ip, userAgent });

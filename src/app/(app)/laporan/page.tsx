@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
-import { formatMoney, formatDate } from "@/lib/format";
+import { formatMoney, formatDate, currentMonthRange, isValidISODate } from "@/lib/format";
 import { ChartLine } from "@/components/chart-line";
 import { ChartDoughnut } from "@/components/chart-doughnut";
 import { CascadeSelect } from "@/components/cascade-select";
@@ -13,11 +13,8 @@ import { getViewMode, getDisplayFormatter } from "@/lib/view-mode";
 export const dynamic = "force-dynamic";
 
 function getDefaultPeriod() {
-  const now = new Date();
-  const from = new Date(now.getFullYear(), now.getMonth(), 1);
-  const to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  const fmt = (d: Date) => d.toISOString().split("T")[0];
-  return { from: fmt(from), to: fmt(to) };
+  // Bulan berjalan menurut zona aplikasi (WIB) — bukan toISOString() yang mundur 1 hari.
+  return currentMonthRange();
 }
 
 export default async function LaporanPage({
@@ -32,9 +29,11 @@ export default async function LaporanPage({
   const viewMode = getViewMode();
   const fmt = await getDisplayFormatter();
 
+  // Tanggal dari URL divalidasi; yang tidak valid diganti default (cegah error SQL)
+  const def = getDefaultPeriod();
   const period = {
-    from: searchParams.from ?? getDefaultPeriod().from,
-    to: searchParams.to ?? getDefaultPeriod().to,
+    from: isValidISODate(searchParams.from) ? searchParams.from : def.from,
+    to: isValidISODate(searchParams.to) ? searchParams.to : def.to,
   };
 
   // RBAC: branch role locked to own branch
@@ -499,49 +498,51 @@ export default async function LaporanPage({
               {/* Rincian kategori */}
               <div className="card">
                 <h3 className="font-semibold text-[13px] mb-3">Rincian per Kategori ({s.currency})</h3>
-                <table className="w-full text-[12px]">
-                  <thead>
-                    <tr className="border-b border-line">
-                      <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kategori</th>
-                      <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Trx</th>
-                      <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemasukan</th>
-                      <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pengeluaran</th>
-                      <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Net</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {byCat
-                      .filter((c) => c.currency === s.currency)
-                      .map((c) => {
-                        const cIn = parseFloat(c.total_in);
-                        const cOut = parseFloat(c.total_out);
-                        const cNet = cIn - cOut;
-                        return (
-                          <tr key={c.category_id} className="border-b border-line">
-                            <td className="py-2 px-2">
-                              <span
-                                className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle"
-                                style={{ background: c.color }}
-                              />
-                              <span className="font-medium">{c.name}</span>
-                            </td>
-                            <td className="py-2 px-2 text-right text-ink-2">{c.tx_count}</td>
-                            <td className="py-2 px-2 text-right text-good">
-                              {cIn > 0 ? fmt(cIn, s.currency) : "—"}
-                            </td>
-                            <td className="py-2 px-2 text-right text-bad-2">
-                              {cOut > 0 ? fmt(cOut, s.currency) : "—"}
-                            </td>
-                            <td className={`py-2 px-2 text-right font-semibold ${
-                              cNet >= 0 ? "text-good" : "text-bad-2"
-                            }`}>
-                              {cNet >= 0 ? "+" : ""}{fmt(cNet, s.currency)}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[12px]">
+                    <thead>
+                      <tr className="border-b border-line">
+                        <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kategori</th>
+                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Trx</th>
+                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemasukan</th>
+                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pengeluaran</th>
+                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Net</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {byCat
+                        .filter((c) => c.currency === s.currency)
+                        .map((c) => {
+                          const cIn = parseFloat(c.total_in);
+                          const cOut = parseFloat(c.total_out);
+                          const cNet = cIn - cOut;
+                          return (
+                            <tr key={c.category_id} className="border-b border-line">
+                              <td className="py-2 px-2">
+                                <span
+                                  className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle"
+                                  style={{ background: c.color }}
+                                />
+                                <span className="font-medium">{c.name}</span>
+                              </td>
+                              <td className="py-2 px-2 text-right text-ink-2">{c.tx_count}</td>
+                              <td className="py-2 px-2 text-right text-good">
+                                {cIn > 0 ? fmt(cIn, s.currency) : "—"}
+                              </td>
+                              <td className="py-2 px-2 text-right text-bad-2">
+                                {cOut > 0 ? fmt(cOut, s.currency) : "—"}
+                              </td>
+                              <td className={`py-2 px-2 text-right font-semibold ${
+                                cNet >= 0 ? "text-good" : "text-bad-2"
+                              }`}>
+                                {cNet >= 0 ? "+" : ""}{fmt(cNet, s.currency)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               {/* Per Tipe Dana untuk currency ini */}
@@ -553,59 +554,61 @@ export default async function LaporanPage({
                     <h3 className="font-semibold text-[13px] mb-3">
                       Rincian per Tipe Dana ({s.currency})
                     </h3>
-                    <table className="w-full text-[12px]">
-                      <thead>
-                        <tr className="border-b border-line">
-                          {!filterBranchId && (
-                            <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cabang</th>
-                          )}
-                          <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tipe Dana</th>
-                          <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Trx</th>
-                          <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemasukan</th>
-                          <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pengeluaran</th>
-                          <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Net</th>
-                          <th></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {segRowsForCur.map((sg) => {
-                          const segIn = parseFloat(sg.total_in);
-                          const segOut = parseFloat(sg.total_out);
-                          const segNet = segIn - segOut;
-                          return (
-                            <tr key={`${sg.branch_id}-${sg.segment_id}`} className="border-b border-line hover:bg-cream">
-                              {!filterBranchId && (
-                                <td className="py-2 px-2 text-[11px] text-ink-2">{sg.branch_name}</td>
-                              )}
-                              <td className="py-2 px-2 font-medium">{sg.segment_name}</td>
-                              <td className="py-2 px-2 text-right text-ink-2">{sg.tx_count}</td>
-                              <td className="py-2 px-2 text-right text-good">
-                                {segIn > 0 ? fmt(segIn, s.currency) : "—"}
-                              </td>
-                              <td className="py-2 px-2 text-right text-bad-2">
-                                {segOut > 0 ? fmt(segOut, s.currency) : "—"}
-                              </td>
-                              <td className={`py-2 px-2 text-right font-semibold ${
-                                segNet >= 0 ? "text-good" : "text-bad-2"
-                              }`}>
-                                {segNet >= 0 ? "+" : ""}{fmt(segNet, s.currency)}
-                              </td>
-                              <td className="py-2 px-2 text-right">
-                                <Link
-                                  href={preserveQS({
-                                    branch_id: sg.branch_id,
-                                    segment_id: sg.segment_id,
-                                  })}
-                                  className="btn btn-outline btn-sm"
-                                >
-                                  Drill-down
-                                </Link>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-[12px]">
+                        <thead>
+                          <tr className="border-b border-line">
+                            {!filterBranchId && (
+                              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cabang</th>
+                            )}
+                            <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tipe Dana</th>
+                            <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Trx</th>
+                            <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemasukan</th>
+                            <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pengeluaran</th>
+                            <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Net</th>
+                            <th></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {segRowsForCur.map((sg) => {
+                            const segIn = parseFloat(sg.total_in);
+                            const segOut = parseFloat(sg.total_out);
+                            const segNet = segIn - segOut;
+                            return (
+                              <tr key={`${sg.branch_id}-${sg.segment_id}`} className="border-b border-line hover:bg-cream">
+                                {!filterBranchId && (
+                                  <td className="py-2 px-2 text-[11px] text-ink-2">{sg.branch_name}</td>
+                                )}
+                                <td className="py-2 px-2 font-medium">{sg.segment_name}</td>
+                                <td className="py-2 px-2 text-right text-ink-2">{sg.tx_count}</td>
+                                <td className="py-2 px-2 text-right text-good">
+                                  {segIn > 0 ? fmt(segIn, s.currency) : "—"}
+                                </td>
+                                <td className="py-2 px-2 text-right text-bad-2">
+                                  {segOut > 0 ? fmt(segOut, s.currency) : "—"}
+                                </td>
+                                <td className={`py-2 px-2 text-right font-semibold ${
+                                  segNet >= 0 ? "text-good" : "text-bad-2"
+                                }`}>
+                                  {segNet >= 0 ? "+" : ""}{fmt(segNet, s.currency)}
+                                </td>
+                                <td className="py-2 px-2 text-right">
+                                  <Link
+                                    href={preserveQS({
+                                      branch_id: sg.branch_id,
+                                      segment_id: sg.segment_id,
+                                    })}
+                                    className="btn btn-outline btn-sm"
+                                  >
+                                    Drill-down
+                                  </Link>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 );
               })()}

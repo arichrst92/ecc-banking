@@ -7,7 +7,7 @@ import { requireGlobal } from "@/lib/session";
 import { logAudit } from "@/lib/audit";
 
 export async function toggleProfileStatusAction(profileId: number, newStatus: "active" | "disabled") {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const p = await queryOne<{ name: string; status: string }>(
     `SELECT name, status FROM format_profiles WHERE id = $1`, [profileId]
@@ -30,7 +30,7 @@ export async function toggleProfileStatusAction(profileId: number, newStatus: "a
 }
 
 export async function deleteProfileAction(profileId: number) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const p = await queryOne<{ name: string }>(
     `SELECT name FROM format_profiles WHERE id = $1`, [profileId]
@@ -61,7 +61,7 @@ export async function deleteProfileAction(profileId: number) {
 }
 
 export async function updateProfileConfigAction(profileId: number, formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const name = String(formData.get("name") ?? "").trim();
   const bankHint = String(formData.get("bank_hint") ?? "").trim() || null;

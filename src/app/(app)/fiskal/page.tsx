@@ -3,7 +3,7 @@ import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
 import { getRates } from "@/lib/exchange-rate";
-import { FISCAL_MONTHS as MONTHS, computeFiscalMatrix, type GroupBlock } from "@/lib/fiscal";
+import { FISCAL_MONTHS as MONTHS, computeFiscalMatrix, summarizeFiscal, blockSubtotal, type GroupBlock } from "@/lib/fiscal";
 import { FiskalFilters } from "./fiskal-filters";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +60,7 @@ export default async function FiskalPage({
     | "compare";
 
   // ── Data (realisasi + anggaran per kategori × 12 bulan) ──
-  const { actual, budget, blocks } = await computeFiscalMatrix({
+  const { actual, budget, blocks, kindByCat, missingRates } = await computeFiscalMatrix({
     year,
     filterBranchId,
     displayCurrency,
@@ -68,35 +68,9 @@ export default async function FiskalPage({
   });
 
   const sumArr = (a: number[]) => a.reduce((s, x) => s + x, 0);
-  const addInto = (target: number[], src: number[]) => {
-    for (let i = 0; i < 12; i++) target[i] += src[i];
-  };
-  const sign = (k: string) => (k === "expense" ? -1 : 1);
-
-  // Net (surplus/deficit) per month across all blocks
   const matrix = view === "budget" ? budget : actual;
-  const net = new Array(12).fill(0);
-  for (const blk of blocks) {
-    for (const c of blk.cats) {
-      const row = matrix.get(c.id);
-      if (!row) continue;
-      for (let i = 0; i < 12; i++) net[i] += sign(blk.kind) * row[i];
-    }
-  }
-
-  // Summary totals (annual)
-  let revTotal = 0;
-  let expTotal = 0;
-  for (const blk of blocks) {
-    for (const c of blk.cats) {
-      const row = matrix.get(c.id);
-      if (!row) continue;
-      const t = sumArr(row);
-      if (blk.kind === "revenue") revTotal += t;
-      else if (blk.kind === "expense") expTotal += t;
-    }
-  }
-  const netTotal = revTotal - expTotal;
+  // Ringkasan & baris NET dihitung dari fungsi yang sama → selalu konsisten
+  const { net, revTotal, expTotal, otherTotal, netTotal } = summarizeFiscal(matrix, blocks, kindByCat);
 
   const thMon = "text-right py-1.5 px-2 text-[10px] font-semibold text-ink-3 whitespace-nowrap";
   const tdMon = "text-right py-1.5 px-2 text-[12px] tabular-nums whitespace-nowrap";
@@ -161,8 +135,22 @@ export default async function FiskalPage({
           <div className={`text-[18px] font-semibold mt-1 ${netTotal >= 0 ? "text-good" : "text-bad-2"}`}>
             {displayCurrency} {cellZero(netTotal)}
           </div>
+          {Math.abs(otherTotal) >= 0.005 && (
+            <div className="mt-1 text-[10px] text-ink-3">
+              termasuk Lainnya (tanpa grup): {displayCurrency} {cellZero(otherTotal)}
+            </div>
+          )}
         </div>
       </div>
+
+      {missingRates.length > 0 && (
+        <div className="card mb-4 border-[#f5c5c2] bg-[#fef3f2]">
+          <p className="text-[12px] text-bad-2">
+            ⚠ Kurs untuk <b>{missingRates.join(", ")}</b> belum diisi — transaksi/anggaran dalam mata uang tersebut
+            tidak ikut dihitung. Tambahkan di menu <a href="/kurs" className="underline">Mata Uang &amp; Kurs</a>.
+          </p>
+        </div>
+      )}
 
       <div className="card overflow-x-auto">
         <div className="mb-2 text-[12px] text-ink-3">
@@ -194,11 +182,7 @@ export default async function FiskalPage({
             </thead>
             <tbody>
               {blocks.map((blk) => {
-                const sub = new Array(12).fill(0);
-                for (const c of blk.cats) {
-                  const row = matrix.get(c.id);
-                  if (row) addInto(sub, row);
-                }
+                const sub = blockSubtotal(blk, matrix, kindByCat);
                 return (
                   <GroupRows
                     key={blk.key}

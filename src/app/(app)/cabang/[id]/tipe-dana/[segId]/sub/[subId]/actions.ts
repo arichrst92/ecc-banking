@@ -16,7 +16,7 @@ export async function createAccountAction(
   subId: number,
   formData: FormData
 ) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = AccountSchema.safeParse({
     sub_segment_id: subId,
@@ -61,7 +61,7 @@ export async function updateAccountAction(
   accountId: number,
   formData: FormData
 ) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = AccountSchema.safeParse({
     sub_segment_id: subId,
@@ -105,7 +105,7 @@ export async function deleteAccountAction(
   subId: number,
   accountId: number
 ) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const inUse = await queryOne<{ count: string }>(
     `SELECT COUNT(*)::TEXT AS count FROM transactions WHERE account_id = $1`, [accountId]

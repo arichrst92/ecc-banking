@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
-import { getRates } from "@/lib/exchange-rate";
+import { getRates, convertCurrency } from "@/lib/exchange-rate";
 import { FiskalFilters } from "../fiskal-filters";
 import { saveBudgetAction } from "./actions";
 
@@ -59,21 +59,27 @@ export default async function BudgetPage({
       ORDER BY g.display_order NULLS LAST, c.account_code NULLS LAST, c.priority, c.name`
   );
 
-  // Existing budget values
+  // Existing budget values — dikonversi ke mata uang yang sedang dipilih, supaya
+  // saat disimpan ulang (dengan label mata uang terpilih) nilainya tetap benar.
   const existing = branchId
-    ? await query<{ category_id: number; month: number; amount: string }>(
-        `SELECT category_id, month, amount::TEXT AS amount
+    ? await query<{ category_id: number; month: number; amount: string; currency: string }>(
+        `SELECT category_id, month, amount::TEXT AS amount, currency
            FROM fiscal_budgets WHERE branch_id = $1 AND fiscal_year = $2`,
         [branchId, year]
       )
     : [];
-  const valMap = new Map<string, string>();
-  for (const e of existing) valMap.set(`${e.category_id}_${e.month}`, e.amount);
+  const unconvertible = new Set<string>();
+  const valMap = new Map<string, number>();
+  for (const e of existing) {
+    const conv = convertCurrency(parseFloat(e.amount), e.currency, displayCurrency, rates);
+    if (conv === null) unconvertible.add(e.currency);
+    valMap.set(`${e.category_id}_${e.month}`, conv ?? parseFloat(e.amount));
+  }
+  const dec = displayCurrency === "IDR" ? 0 : 2;
+  const nfInput = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 0, maximumFractionDigits: dec });
   const valOf = (catId: number, month: number) => {
     const v = valMap.get(`${catId}_${month}`);
-    if (!v) return "";
-    const n = parseFloat(v);
-    return Number.isInteger(n) ? String(n) : String(n);
+    return v ? nfInput.format(v) : "";
   };
 
   return (
@@ -123,6 +129,13 @@ export default async function BudgetPage({
           <div className="card overflow-x-auto">
             <div className="mb-2 text-[12px] text-ink-3">
               Angka dalam <span className="font-semibold">{displayCurrency}</span>. Kosongkan / 0 kalau tidak ada anggaran.
+              Boleh ketik <span className="font-mono">1.000.000</span> atau <span className="font-mono">1000000</span>; desimal pakai koma.
+              {existing.length > 0 && " Anggaran yang tersimpan dalam mata uang lain otomatis ditampilkan dalam kurs terpilih."}
+              {unconvertible.size > 0 && (
+                <span className="block text-bad-2">
+                  ⚠ Kurs {[...unconvertible].join(", ")} belum ada — nilainya tampil apa adanya. Isi kurs dulu sebelum menyimpan dengan mata uang lain.
+                </span>
+              )}
             </div>
             <table className="w-full border-collapse">
               <thead>
@@ -145,7 +158,7 @@ export default async function BudgetPage({
                           name={`amt_${c.id}_${i + 1}`}
                           defaultValue={valOf(c.id, i + 1)}
                           inputMode="decimal"
-                          className="w-[72px] text-right text-[12px] border border-line rounded px-1 py-0.5 tabular-nums focus:border-brand-orange outline-none"
+                          className="w-[92px] text-right text-[12px] border border-line rounded px-1 py-0.5 tabular-nums focus:border-brand-orange outline-none"
                           placeholder="0"
                         />
                       </td>

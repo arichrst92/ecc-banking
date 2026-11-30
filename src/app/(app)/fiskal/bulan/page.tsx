@@ -62,41 +62,52 @@ export default async function FiskalBulanPage({
         </div>
       </div>
 
+      {detail.missingRates.length > 0 && (
+        <div className="card mb-4 border-[#f5c5c2] bg-[#fef3f2]">
+          <p className="text-[12px] text-bad-2">
+            ⚠ Kurs untuk <b>{detail.missingRates.join(", ")}</b> belum diisi — transaksi dalam mata uang tersebut tidak ikut
+            dihitung. Tambahkan di menu <a href="/kurs" className="underline">Mata Uang &amp; Kurs</a>.
+          </p>
+        </div>
+      )}
+
       {/* ── Statement of Activity ── */}
       <div className="card mb-5">
         <h2 className="font-serif text-lg text-navy mb-1">Statement of Activity</h2>
         <p className="text-[11px] text-ink-3 mb-4">{detail.monthName} {year} · Nilai dalam {displayCurrency}</p>
 
-        <table className="w-full text-[13px]">
-          <tbody>
-            {detail.soaBlocks.map((blk) => (
-              <Fragment key={blk.name}>
-                <tr className="border-b border-line">
-                  <td colSpan={3} className="pt-3 pb-1 font-bold text-navy text-[12px] uppercase tracking-wide">{blk.name}</td>
-                </tr>
-                {blk.cats.map((c) => (
-                  <tr key={`${c.code}-${c.name}`} className="border-b border-line/60">
-                    <td className="py-1.5 pl-4 pr-2 font-mono text-ink-3 w-[70px] text-[12px]">{c.code ?? ""}</td>
-                    <td className="py-1.5 px-2">{c.name}</td>
-                    <td className="py-1.5 px-2 text-right tabular-nums">{displayCurrency} {cellMoney(c.total)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <tbody>
+              {detail.soaBlocks.map((blk) => (
+                <Fragment key={blk.name}>
+                  <tr className="border-b border-line">
+                    <td colSpan={3} className="pt-3 pb-1 font-bold text-navy text-[12px] uppercase tracking-wide">{blk.name}</td>
                   </tr>
-                ))}
-                <tr className={blk.kind === "revenue" ? "bg-good/10" : "bg-bad/10"}>
-                  <td colSpan={2} className="py-2 px-2 font-bold">Total {blk.name}</td>
-                  <td className="py-2 px-2 text-right font-bold tabular-nums">{displayCurrency} {money(blk.subtotal)}</td>
-                </tr>
-              </Fragment>
-            ))}
-            <tr className="border-t-2 border-ink/30">
-              <td colSpan={2} className="py-3 px-2 font-bold text-[14px]">
-                Net: Income Gain / (Loss)
-              </td>
-              <td className={`py-3 px-2 text-right font-bold text-[14px] tabular-nums ${detail.net >= 0 ? "text-good" : "text-bad-2"}`}>
-                {displayCurrency} {money(detail.net)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                  {blk.cats.map((c) => (
+                    <tr key={`${c.code}-${c.name}`} className="border-b border-line/60">
+                      <td className="py-1.5 pl-4 pr-2 font-mono text-ink-3 w-[70px] text-[12px]">{c.code ?? ""}</td>
+                      <td className="py-1.5 px-2">{c.name}</td>
+                      <td className="py-1.5 px-2 text-right tabular-nums">{displayCurrency} {cellMoney(c.total)}</td>
+                    </tr>
+                  ))}
+                  <tr className={blk.kind === "revenue" ? "bg-good/10" : "bg-bad/10"}>
+                    <td colSpan={2} className="py-2 px-2 font-bold">Total {blk.name}</td>
+                    <td className="py-2 px-2 text-right font-bold tabular-nums">{displayCurrency} {money(blk.subtotal)}</td>
+                  </tr>
+                </Fragment>
+              ))}
+              <tr className="border-t-2 border-ink/30">
+                <td colSpan={2} className="py-3 px-2 font-bold text-[14px]">
+                  Net: Income Gain / (Loss)
+                </td>
+                <td className={`py-3 px-2 text-right font-bold text-[14px] tabular-nums ${detail.net >= 0 ? "text-good" : "text-bad-2"}`}>
+                  {displayCurrency} {money(detail.net)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* ── General Ledger ── */}
@@ -111,37 +122,39 @@ export default async function FiskalBulanPage({
                 <span className="font-mono font-bold text-navy text-[13px]">{acc.code ?? ""}</span>
                 <span className="font-bold text-[13px]">{acc.name}</span>
               </div>
-              <table className="w-full text-[12px] border border-line">
-                <thead>
-                  <tr className="bg-cream text-ink-3 text-[10px] uppercase tracking-wide">
-                    <th className="text-left py-1.5 px-2 w-[90px]">Tanggal</th>
-                    <th className="text-left py-1.5 px-2">Item Description</th>
-                    <th className="text-right py-1.5 px-2 w-[120px]">Expenses</th>
-                    <th className="text-right py-1.5 px-2 w-[120px]">Income</th>
-                    <th className="text-right py-1.5 px-2 w-[120px]">Balance</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {acc.txns.length === 0 && (
-                    <tr><td colSpan={5} className="py-2 px-2 text-center text-ink-3 italic">— tidak ada transaksi —</td></tr>
-                  )}
-                  {acc.txns.map((t, i) => (
-                    <tr key={i} className="border-t border-line/60">
-                      <td className="py-1.5 px-2 text-ink-2">{t.date}</td>
-                      <td className="py-1.5 px-2">{t.desc}</td>
-                      <td className="py-1.5 px-2 text-right tabular-nums">{t.expense ? money(t.expense) : ""}</td>
-                      <td className="py-1.5 px-2 text-right tabular-nums">{t.income ? money(t.income) : ""}</td>
-                      <td className="py-1.5 px-2 text-right tabular-nums">{money(t.balance)}</td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[12px] border border-line">
+                  <thead>
+                    <tr className="bg-cream text-ink-3 text-[10px] uppercase tracking-wide">
+                      <th className="text-left py-1.5 px-2 w-[90px]">Tanggal</th>
+                      <th className="text-left py-1.5 px-2">Item Description</th>
+                      <th className="text-right py-1.5 px-2 w-[120px]">Expenses</th>
+                      <th className="text-right py-1.5 px-2 w-[120px]">Income</th>
+                      <th className="text-right py-1.5 px-2 w-[120px]">Balance</th>
                     </tr>
-                  ))}
-                  <tr className="border-t border-ink/20 bg-cream/60 font-semibold">
-                    <td colSpan={2} className="py-1.5 px-2 text-right">Total</td>
-                    <td className="py-1.5 px-2 text-right tabular-nums">{cellMoney(acc.totExpense)}</td>
-                    <td className="py-1.5 px-2 text-right tabular-nums">{cellMoney(acc.totIncome)}</td>
-                    <td className="py-1.5 px-2 text-right tabular-nums">{cellMoney(acc.totIncome - acc.totExpense)}</td>
-                  </tr>
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {acc.txns.length === 0 && (
+                      <tr><td colSpan={5} className="py-2 px-2 text-center text-ink-3 italic">— tidak ada transaksi —</td></tr>
+                    )}
+                    {acc.txns.map((t, i) => (
+                      <tr key={i} className="border-t border-line/60">
+                        <td className="py-1.5 px-2 text-ink-2">{t.date}</td>
+                        <td className="py-1.5 px-2">{t.desc}</td>
+                        <td className="py-1.5 px-2 text-right tabular-nums">{t.expense ? money(t.expense) : ""}</td>
+                        <td className="py-1.5 px-2 text-right tabular-nums">{t.income ? money(t.income) : ""}</td>
+                        <td className="py-1.5 px-2 text-right tabular-nums">{money(t.balance)}</td>
+                      </tr>
+                    ))}
+                    <tr className="border-t border-ink/20 bg-cream/60 font-semibold">
+                      <td colSpan={2} className="py-1.5 px-2 text-right">Total</td>
+                      <td className="py-1.5 px-2 text-right tabular-nums">{cellMoney(acc.totExpense)}</td>
+                      <td className="py-1.5 px-2 text-right tabular-nums">{cellMoney(acc.totIncome)}</td>
+                      <td className="py-1.5 px-2 text-right tabular-nums">{cellMoney(acc.totIncome - acc.totExpense)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           ))}
         </div>

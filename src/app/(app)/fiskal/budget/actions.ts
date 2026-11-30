@@ -5,9 +5,10 @@ import { revalidatePath } from "next/cache";
 import { tx } from "@/lib/db";
 import { requireSession } from "@/lib/session";
 import { logAudit } from "@/lib/audit";
+import { parseAmountInput } from "@/lib/number-parse";
 
 export async function saveBudgetAction(formData: FormData) {
-  const session = requireSession();
+  const session = await requireSession();
 
   const year = Number(formData.get("fiscal_year"));
   const currency = String(formData.get("currency") ?? "IDR").toUpperCase();
@@ -25,13 +26,20 @@ export async function saveBudgetAction(formData: FormData) {
 
   // Kumpulkan semua field amt_<catId>_<month>
   const rows: { catId: number; month: number; amount: number }[] = [];
+  const invalid: string[] = [];
   for (const [key, raw] of formData.entries()) {
     const m = /^amt_(\d+)_(\d+)$/.exec(key);
     if (!m) continue;
     const catId = Number(m[1]);
     const month = Number(m[2]);
     if (month < 1 || month > 12) continue;
-    const amount = Math.max(0, Number(String(raw).replace(/[^0-9.-]/g, "")) || 0);
+    // Format Indonesia ("1.000.000", "1.234,5") didukung. Input yang tidak bisa
+    // dibaca DIABAIKAN (bukan dianggap 0) supaya anggaran lama tidak terhapus.
+    const amount = parseAmountInput(raw);
+    if (amount === null) {
+      invalid.push(String(raw));
+      continue;
+    }
     rows.push({ catId, month, amount });
   }
 
@@ -63,5 +71,11 @@ export async function saveBudgetAction(formData: FormData) {
 
   revalidatePath("/fiskal/budget");
   revalidatePath("/fiskal");
-  redirect(`/fiskal/budget?year=${year}&branch=${branchId}&currency=${currency}&msg=${encodeURIComponent("Anggaran tersimpan")}`);
+  const base = `/fiskal/budget?year=${year}&branch=${branchId}&currency=${currency}`;
+  if (invalid.length > 0) {
+    redirect(`${base}&err=${encodeURIComponent(
+      `Anggaran tersimpan, tapi ${invalid.length} isian tidak bisa dibaca & diabaikan (contoh: "${invalid[0]}"). Gunakan angka seperti 1.000.000 atau 1000000.`
+    )}`);
+  }
+  redirect(`${base}&msg=${encodeURIComponent("Anggaran tersimpan")}`);
 }

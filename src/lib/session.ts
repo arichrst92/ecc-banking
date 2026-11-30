@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { queryOne } from "@/lib/db";
 
 export type SessionRole = "global" | "branch";
 
@@ -84,14 +85,40 @@ export function getSession(): Session | null {
   return verifySession(token);
 }
 
-export function requireSession(): Session {
+/**
+ * Cek apakah sesi masih berlaku terhadap kode akses yang aktif.
+ * Sesi otomatis dicabut kalau kode akses scope/cabangnya di-reset setelah
+ * sesi dibuat (auth_codes.rotated_at > iat), atau kodenya dinonaktifkan.
+ */
+export async function isSessionStillValid(s: Session): Promise<boolean> {
+  const row = await queryOne<{ ts: string }>(
+    `SELECT FLOOR(EXTRACT(EPOCH FROM rotated_at))::BIGINT::TEXT AS ts
+       FROM auth_codes
+      WHERE is_active = true
+        AND scope = $1
+        AND branch_id IS NOT DISTINCT FROM $2
+      LIMIT 1`,
+    [s.role, s.role === "branch" ? s.branchId ?? null : null]
+  );
+  if (!row) return false;
+  return s.iat >= Number(row.ts);
+}
+
+/** Sesi dari cookie yang sudah divalidasi ke database (pakai ini di action & route handler). */
+export async function getActiveSession(): Promise<Session | null> {
   const s = getSession();
+  if (!s) return null;
+  return (await isSessionStillValid(s)) ? s : null;
+}
+
+export async function requireSession(): Promise<Session> {
+  const s = await getActiveSession();
   if (!s) throw new Error("UNAUTHORIZED");
   return s;
 }
 
-export function requireGlobal(): Session {
-  const s = requireSession();
+export async function requireGlobal(): Promise<Session> {
+  const s = await requireSession();
   if (s.role !== "global") throw new Error("FORBIDDEN");
   return s;
 }

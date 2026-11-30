@@ -66,7 +66,7 @@ export default async function KursPage({
           💱 Cara Kerja View in USD
         </h3>
         <p className="text-[12px] text-ink-2 leading-relaxed">
-          Toggle <strong>"View in USD"</strong> di pojok kanan atas Dashboard/Laporan/Transaksi
+          Toggle <strong>&ldquo;View in USD&rdquo;</strong> di pojok kanan atas Dashboard/Laporan/Transaksi
           akan mengkonversi semua amount ke USD pakai rate di bawah ini. Data DB tetap
           dalam mata uang asli — konversi <strong>display-only</strong>.
         </p>
@@ -145,77 +145,79 @@ export default async function KursPage({
       )}
 
       <div className="card">
-        <table className="w-full text-[13px]">
-          <thead>
-            <tr className="border-b border-line">
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Mata Uang</th>
-              <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">1 USD =</th>
-              <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">1 unit = USD</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Catatan</th>
-              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Last Update</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rates.map((r) => {
-              const rate = parseFloat(r.rate_to_usd);
-              const reciprocal = rate > 0 ? 1 / rate : 0;
-              const isBase = r.currency_code === "USD";
-              return (
-                <tr key={r.id} className={`border-b border-line ${isBase ? "bg-brand-yellow-soft" : ""}`}>
-                  <td className="py-2.5 px-2">
-                    <span className="font-mono font-semibold text-navy">{r.currency_code}</span>
-                    {isBase && (
-                      <span className="ml-2 chip chip-amber">BASE</span>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-2 text-right font-mono">
-                    {rate.toLocaleString("en-US", {
-                      maximumFractionDigits: 6,
-                    })}
-                  </td>
-                  <td className="py-2.5 px-2 text-right font-mono text-ink-3 text-[11px]">
-                    ${reciprocal.toLocaleString("en-US", { maximumFractionDigits: 8 })}
-                  </td>
-                  <td className="py-2.5 px-2 text-ink-2 text-[11px]">
-                    {r.notes ?? "—"}
-                  </td>
-                  <td className="py-2.5 px-2 text-[11px] text-ink-3">
-                    {formatDateTime(r.updated_at)}
-                    {r.updated_by_role && (
-                      <div className="text-[10px]">by {r.updated_by_role}</div>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-2 text-right">
-                    <div className="inline-flex gap-1.5">
-                      <Link
-                        href={`/kurs?edit=${r.currency_code}`}
-                        className="btn btn-outline btn-sm"
-                      >
-                        Edit
-                      </Link>
-                      {!isBase && (
-                        <form
-                          action={deleteRateAction.bind(null, r.currency_code)}
-                          className="inline"
-                        >
-                          <LoadingButton
-                            variant="danger"
-                            size="sm"
-                            loadingText="..."
-                            confirm={`Hapus rate untuk ${r.currency_code}?\n\nAmount akun bermata uang ini akan tampil dengan tanda (?) saat USD view aktif.`}
-                          >
-                            Hapus
-                          </LoadingButton>
-                        </form>
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="border-b border-line">
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Mata Uang</th>
+                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">1 USD =</th>
+                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">1 unit = USD</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Catatan</th>
+                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Last Update</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rates.map((r) => {
+                const rate = parseFloat(r.rate_to_usd);
+                const reciprocal = rate > 0 ? 1 / rate : 0;
+                const isBase = r.currency_code === "USD";
+                return (
+                  <tr key={r.id} className={`border-b border-line ${isBase ? "bg-brand-yellow-soft" : ""}`}>
+                    <td className="py-2.5 px-2">
+                      <span className="font-mono font-semibold text-navy">{r.currency_code}</span>
+                      {isBase && (
+                        <span className="ml-2 chip chip-amber">BASE</span>
                       )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono">
+                      {rate.toLocaleString("en-US", {
+                        maximumFractionDigits: 6,
+                      })}
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono text-ink-3 text-[11px]">
+                      ${reciprocal.toLocaleString("en-US", { maximumFractionDigits: 8 })}
+                    </td>
+                    <td className="py-2.5 px-2 text-ink-2 text-[11px]">
+                      {r.notes ?? "—"}
+                    </td>
+                    <td className="py-2.5 px-2 text-[11px] text-ink-3">
+                      {formatDateTime(r.updated_at)}
+                      {r.updated_by_role && (
+                        <div className="text-[10px]">by {r.updated_by_role}</div>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-2 text-right">
+                      <div className="inline-flex gap-1.5">
+                        <Link
+                          href={`/kurs?edit=${r.currency_code}`}
+                          className="btn btn-outline btn-sm"
+                        >
+                          Edit
+                        </Link>
+                        {!isBase && (
+                          <form
+                            action={deleteRateAction.bind(null, r.currency_code)}
+                            className="inline"
+                          >
+                            <LoadingButton
+                              variant="danger"
+                              size="sm"
+                              loadingText="..."
+                              confirm={`Hapus rate untuk ${r.currency_code}?\n\nAmount akun bermata uang ini akan tampil dengan tanda (?) saat USD view aktif.`}
+                            >
+                              Hapus
+                            </LoadingButton>
+                          </form>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
         {rates.length === 0 && (
           <p className="text-[12px] text-ink-3 text-center py-8">

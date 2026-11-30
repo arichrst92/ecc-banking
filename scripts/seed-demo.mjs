@@ -29,7 +29,9 @@ if (!conn) {
   process.exit(1);
 }
 
-const YEAR = Number(process.argv[2]) || 2026;
+const ARGS = process.argv.slice(2);
+const FORCE = ARGS.includes("--force");
+const YEAR = Number(ARGS.find((a) => /^\d{4}$/.test(a))) || 2026;
 const TX_COUNT = 100;
 // Sebar transaksi Jan..bulan ini (biar tidak ada data di masa depan).
 const MAX_MONTH = YEAR === new Date().getFullYear() ? new Date().getMonth() + 1 : 12;
@@ -79,6 +81,26 @@ const GENERIC_OUT = ["PENGELUARAN OPERASIONAL", "PEMBAYARAN RUTIN"];
 
 const client = new pg.Client({ connectionString: conn });
 await client.connect();
+
+// ── Pengaman: seed demo TIDAK boleh jalan di production ──
+// Script ini menimpa saldo semua akun & menghapus anggaran tahun terkait.
+{
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const looksProd = process.env.NODE_ENV === "production" || (appUrl !== "" && !/localhost|127\.0\.0\.1/.test(appUrl));
+  const { rows: real } = await client.query(
+    `SELECT COUNT(*)::INT AS n FROM uploads WHERE parser_name <> 'seed-demo'`
+  );
+  const hasRealData = real[0].n > 0;
+  if ((looksProd || hasRealData) && !FORCE) {
+    console.error("❌ seed-demo DIBATALKAN — terdeteksi lingkungan production / data asli:");
+    if (looksProd) console.error(`   • NEXT_PUBLIC_APP_URL=${appUrl || "(kosong)"} NODE_ENV=${process.env.NODE_ENV ?? ""}`);
+    if (hasRealData) console.error(`   • Ada ${real[0].n} upload asli di database ini`);
+    console.error("   Seed demo akan menimpa saldo akun & menghapus anggaran. Jalankan hanya di lokal.");
+    console.error("   (Kalau benar-benar yakin: node scripts/seed-demo.mjs --force)");
+    await client.end();
+    process.exit(1);
+  }
+}
 
 try {
   await client.query("BEGIN");

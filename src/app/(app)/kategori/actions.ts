@@ -8,7 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { CategorySchema, parseKeywords } from "@/lib/validation";
 
 export async function createCategoryAction(formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = CategorySchema.safeParse({
     name: formData.get("name"),
@@ -51,7 +51,7 @@ export async function createCategoryAction(formData: FormData) {
 }
 
 export async function updateCategoryAction(id: number, formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const existing = await queryOne<{ is_system: boolean }>(
     `SELECT is_system FROM categories WHERE id = $1`, [id]
@@ -102,7 +102,7 @@ export async function updateCategoryAction(id: number, formData: FormData) {
 }
 
 export async function deleteCategoryAction(id: number) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const existing = await queryOne<{ is_system: boolean; name: string }>(
     `SELECT is_system, name FROM categories WHERE id = $1`, [id]

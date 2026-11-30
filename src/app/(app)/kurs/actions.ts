@@ -15,7 +15,7 @@ const RateSchema = z.object({
 });
 
 export async function upsertRateAction(formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = RateSchema.safeParse({
     currency_code: formData.get("currency_code"),
@@ -52,7 +52,7 @@ export async function upsertRateAction(formData: FormData) {
 }
 
 export async function deleteRateAction(currencyCode: string) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   if (currencyCode.toUpperCase() === "USD") {
     redirect(`/kurs?err=${encodeURIComponent("USD adalah base currency, tidak bisa dihapus")}`);

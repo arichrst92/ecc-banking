@@ -29,7 +29,7 @@ function SubmitButton({ mode }: { mode: "native" | "usd" }) {
           : "Tampil dalam mata uang asli. Klik untuk konversi ke USD."
       }
       aria-busy={pending}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-colors ${
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-colors ${
         isUSD
           ? "bg-brand-yellow text-brand-black border-brand-yellow hover:bg-brand-yellow-2"
           : "bg-white text-ink-2 border-line hover:border-brand-orange hover:text-brand-orange"

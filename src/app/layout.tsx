@@ -15,6 +15,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0a0a0a", // brand black
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover", // supaya env(safe-area-inset-*) aktif di iPhone (dock bawah tidak ketutup home bar)
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

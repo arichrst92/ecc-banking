@@ -3,11 +3,11 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, queryOne } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { getActiveSession } from "@/lib/session";
 import { logAudit } from "@/lib/audit";
 
 export async function recategorizeAction(txId: number, formData: FormData) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) redirect("/login");
 
   const newCatId = Number(formData.get("category_id"));
@@ -60,7 +60,7 @@ export async function recategorizeAction(txId: number, formData: FormData) {
 }
 
 export async function updateNoteAction(txId: number, formData: FormData) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) redirect("/login");
 
   const note = String(formData.get("note") ?? "").trim() || null;

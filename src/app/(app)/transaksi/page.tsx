@@ -3,9 +3,9 @@ import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
 import { query, queryOne } from "@/lib/db";
 import { formatDate, formatMoney } from "@/lib/format";
-import { getCascadeOptions, buildTxWhere } from "@/lib/hierarchy";
+import { getCascadeOptions } from "@/lib/hierarchy";
+import { buildTransaksiFilter, transaksiFilterQS } from "@/lib/transaksi-filter";
 import { CascadeSelect } from "@/components/cascade-select";
-import { PrintButton } from "@/components/print-button";
 import { AutoPrint } from "@/components/auto-print";
 import { getViewMode, getDisplayFormatter } from "@/lib/view-mode";
 import type { Category } from "@/lib/types";
@@ -64,21 +64,13 @@ export default async function TransaksiPage({
   const viewMode = getViewMode();
   const fmt = await getDisplayFormatter();
 
-  // Cascade filters
-  const filterBranchId = session.role === "branch"
-    ? session.branchId!
-    : (searchParams.branch_id ? Number(searchParams.branch_id) : null);
-  const filterSegmentId = searchParams.segment_id ? Number(searchParams.segment_id) : null;
-  const filterSubId = searchParams.sub_id ? Number(searchParams.sub_id) : null;
-  const filterAccountId = searchParams.account_id ? Number(searchParams.account_id) : null;
-  const filterUploadId = searchParams.upload_id ? Number(searchParams.upload_id) : null;
-  const filterCategoryId = searchParams.category_id ? Number(searchParams.category_id) : null;
-  const filterDirection = searchParams.direction === "in" || searchParams.direction === "out"
-    ? searchParams.direction : null;
-  const filterFrom = searchParams.from ?? null;
-  const filterTo = searchParams.to ?? null;
-  const filterQ = (searchParams.q ?? "").trim();
-  const page = Math.max(1, Number(searchParams.page ?? 1));
+  // Filter (shared dengan export PDF) — tanggal & ID tidak valid diabaikan
+  const flt = buildTransaksiFilter(searchParams, session);
+  const {
+    filterBranchId, filterSegmentId, filterSubId, filterAccountId, filterUploadId,
+    filterCategoryId, filterDirection, filterFrom, filterTo, filterQ, whereSql, params,
+  } = flt;
+  const page = Math.max(1, Math.floor(Number(searchParams.page ?? 1)) || 1);
   const printMode = searchParams.print === "1";
 
   // Load cascade options
@@ -87,49 +79,6 @@ export default async function TransaksiPage({
     session.role,
     session.branchId
   );
-
-  // Build WHERE
-  const whereParts: string[] = [`t.archived_at IS NULL`];
-  const params: unknown[] = [];
-
-  const hier = buildTxWhere(
-    { branchId: filterBranchId ?? undefined, segmentId: filterSegmentId ?? undefined,
-      subId: filterSubId ?? undefined, accountId: filterAccountId ?? undefined },
-    params.length + 1
-  );
-  whereParts.push(...hier.whereParts);
-  params.push(...hier.params);
-
-  if (filterUploadId) {
-    params.push(filterUploadId);
-    whereParts.push(`t.upload_id = $${params.length}`);
-  }
-  if (filterCategoryId) {
-    params.push(filterCategoryId);
-    whereParts.push(`t.category_id = $${params.length}`);
-  }
-  if (filterDirection) {
-    params.push(filterDirection);
-    whereParts.push(`t.direction = $${params.length}`);
-  }
-  if (filterFrom) {
-    params.push(filterFrom);
-    whereParts.push(`t.tx_date >= $${params.length}`);
-  }
-  if (filterTo) {
-    params.push(filterTo);
-    whereParts.push(`t.tx_date <= $${params.length}`);
-  }
-  if (filterQ) {
-    // ILIKE = case-insensitive LIKE (Postgres). Match di description RAW (bukan normalized)
-    // supaya user bisa search dengan case apapun ("susy" / "SUSY" / "Susy" semua match).
-    // Pattern %...% = partial substring match, jadi bisa cari fragment (mis. "OSKO" untuk
-    // "DEPOSIT-OSKO PAYMENT ..."). Escape wildcard char user supaya tidak jadi injection wildcard.
-    const escaped = filterQ.replace(/[\\%_]/g, (m) => "\\" + m);
-    params.push(`%${escaped}%`);
-    whereParts.push(`t.description ILIKE $${params.length}`);
-  }
-  const whereSql = whereParts.join(" AND ");
 
   // Count
   const total = await queryOne<{ count: string }>(
@@ -245,13 +194,8 @@ export default async function TransaksiPage({
     timeStyle: "short",
   }).format(new Date());
 
-  // URL untuk tombol "Cetak Semua" — copy semua filter aktif + tambah print=1
-  const printAllUrl = (() => {
-    const qs = new URLSearchParams(qsBase);
-    qs.delete("page");
-    qs.set("print", "1");
-    return `/transaksi?${qs}`;
-  })();
+  // Export PDF server-side (pdfkit) — semua transaksi sesuai filter, konsisten lintas browser
+  const exportPdfUrl = `/transaksi/export-pdf?${transaksiFilterQS(flt, session.role === "global")}`;
 
   return (
     <>
@@ -307,7 +251,7 @@ export default async function TransaksiPage({
           </div>
           {filterQ && (
             <div className="col-span-2">
-              <span className="text-gray-600">Kata Kunci</span> : <strong>"{filterQ}"</strong>
+              <span className="text-gray-600">Kata Kunci</span> : <strong>&ldquo;{filterQ}&rdquo;</strong>
             </div>
           )}
           <div>
@@ -363,16 +307,11 @@ export default async function TransaksiPage({
         )}
       </div>
 
-      {/* Action bar — tombol print (hide saat print sendiri) */}
+      {/* Action bar — export PDF server-side */}
       <div className="flex justify-end gap-2 mb-4 print-hide">
-        <PrintButton label="Cetak PDF (halaman ini)" className="btn btn-outline" />
-        <Link
-          href={printAllUrl}
-          className="btn btn-primary"
-          title="Fetch semua transaksi sesuai filter + auto-open dialog print"
-        >
-          🖨 Cetak Semua ({totalCount})
-        </Link>
+        <a href={exportPdfUrl} className="btn btn-primary" target="_blank" rel="noopener">
+          ⬇ Export PDF ({totalCount})
+        </a>
       </div>
 
       {searchParams.err && (
@@ -522,11 +461,11 @@ export default async function TransaksiPage({
             </div>
           </div>
 
-          <div className="md:col-span-3">
+          <div className="col-span-2 md:col-span-3">
             <label className="form-label">Cari Keterangan</label>
             <input type="search" name="q" className="form-input" defaultValue={filterQ} placeholder="kata kunci..." />
           </div>
-          <div className="flex items-end gap-2 justify-end">
+          <div className="col-span-2 md:col-span-1 flex items-end gap-2 justify-end">
             <Link href="/transaksi" className="btn btn-outline">Reset</Link>
             <button type="submit" className="btn btn-primary">Terapkan</button>
           </div>

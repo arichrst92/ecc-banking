@@ -82,116 +82,118 @@ export default async function FormatProfilesPage({
         </div>
       ) : (
         <div className="card">
-          <table className="w-full text-[12px]">
-            <thead>
-              <tr className="border-b border-line">
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama Profile</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Source</th>
-                <th className="text-center py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Status</th>
-                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemakaian</th>
-                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cost LLM</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Terakhir</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {profiles.map((p) => {
-                const successRate = p.upload_count > 0
-                  ? (p.success_count / p.upload_count * 100).toFixed(0)
-                  : "—";
-                return (
-                  <tr key={p.id} className="border-b border-line hover:bg-cream">
-                    <td className="py-2.5 px-2">
-                      <div className="font-medium">{p.name}</div>
-                      {p.bank_hint && (
-                        <div className="text-[10px] text-ink-3">{p.bank_hint}</div>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-2">
-                      {p.created_by === "llm" ? (
-                        <span className="chip chip-purple">🤖 AI ({p.llm_model?.slice(0, 14) ?? "—"})</span>
-                      ) : p.created_by === "manual" ? (
-                        <span className="chip chip-blue">Manual</span>
-                      ) : (
-                        <span className="chip chip-gray">Seed</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 px-2 text-center">
-                      <span
-                        className={`chip ${
-                          p.status === "active"
-                            ? "chip-green"
-                            : p.status === "pending_review"
-                            ? "chip-amber"
-                            : "chip-gray"
-                        }`}
-                      >
-                        {p.status}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-2 text-right">
-                      <div className="font-medium">{p.upload_count}× upload</div>
-                      <div className="text-[10px] text-ink-3">
-                        {p.success_count} sukses
-                        {p.fail_count > 0 && <span className="text-bad-2">, {p.fail_count} gagal</span>}
-                        {" · "}{successRate}%
-                      </div>
-                    </td>
-                    <td className="py-2.5 px-2 text-right text-ink-2">
-                      {p.llm_cost_usd ? `$${parseFloat(p.llm_cost_usd).toFixed(4)}` : "—"}
-                    </td>
-                    <td className="py-2.5 px-2 text-[10px] text-ink-3">
-                      {p.last_used_at ? formatDateTime(p.last_used_at) : "belum dipakai"}
-                    </td>
-                    <td className="py-2.5 px-2 text-right">
-                      <div className="inline-flex gap-1.5">
-                        <Link
-                          href={`/format-profiles/${p.id}`}
-                          className="btn btn-outline btn-sm"
-                        >
-                          Detail
-                        </Link>
-                        {p.status === "active" ? (
-                          <form action={toggleProfileStatusAction.bind(null, p.id, "disabled")} className="inline">
-                            <LoadingButton
-                              variant="outline"
-                              size="sm"
-                              loadingText="..."
-                              confirm={`Disable profile "${p.name}"?\n\nUpload format ini akan fallback ke LLM lagi (cost + latency).`}
-                            >
-                              Disable
-                            </LoadingButton>
-                          </form>
-                        ) : (
-                          <form action={toggleProfileStatusAction.bind(null, p.id, "active")} className="inline">
-                            <LoadingButton variant="success" size="sm" loadingText="...">
-                              Aktifkan
-                            </LoadingButton>
-                          </form>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[12px]">
+              <thead>
+                <tr className="border-b border-line">
+                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama Profile</th>
+                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Source</th>
+                  <th className="text-center py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Status</th>
+                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemakaian</th>
+                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cost LLM</th>
+                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Terakhir</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {profiles.map((p) => {
+                  const successRate = p.upload_count > 0
+                    ? (p.success_count / p.upload_count * 100).toFixed(0)
+                    : "—";
+                  return (
+                    <tr key={p.id} className="border-b border-line hover:bg-cream">
+                      <td className="py-2.5 px-2">
+                        <div className="font-medium">{p.name}</div>
+                        {p.bank_hint && (
+                          <div className="text-[10px] text-ink-3">{p.bank_hint}</div>
                         )}
-                        <form action={deleteProfileAction.bind(null, p.id)} className="inline">
-                          <LoadingButton
-                            variant="danger"
-                            size="sm"
-                            loadingText="Menghapus..."
-                            confirm={
-                              `Hapus profile "${p.name}" PERMANEN?\n\n` +
-                              (p.upload_count > 0
-                                ? `Profile ini sudah dipakai ${p.upload_count}× upload. Upload history TIDAK terhapus, tapi kolom referensi profile-nya akan jadi NULL.\n\n`
-                                : "") +
-                              `Aksi ini tidak bisa di-undo. Lanjut?`
-                            }
+                      </td>
+                      <td className="py-2.5 px-2">
+                        {p.created_by === "llm" ? (
+                          <span className="chip chip-purple">🤖 AI ({p.llm_model?.slice(0, 14) ?? "—"})</span>
+                        ) : p.created_by === "manual" ? (
+                          <span className="chip chip-blue">Manual</span>
+                        ) : (
+                          <span className="chip chip-gray">Seed</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-2 text-center">
+                        <span
+                          className={`chip ${
+                            p.status === "active"
+                              ? "chip-green"
+                              : p.status === "pending_review"
+                              ? "chip-amber"
+                              : "chip-gray"
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-2 text-right">
+                        <div className="font-medium">{p.upload_count}× upload</div>
+                        <div className="text-[10px] text-ink-3">
+                          {p.success_count} sukses
+                          {p.fail_count > 0 && <span className="text-bad-2">, {p.fail_count} gagal</span>}
+                          {" · "}{successRate}%
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-2 text-right text-ink-2">
+                        {p.llm_cost_usd ? `$${parseFloat(p.llm_cost_usd).toFixed(4)}` : "—"}
+                      </td>
+                      <td className="py-2.5 px-2 text-[10px] text-ink-3">
+                        {p.last_used_at ? formatDateTime(p.last_used_at) : "belum dipakai"}
+                      </td>
+                      <td className="py-2.5 px-2 text-right">
+                        <div className="inline-flex gap-1.5">
+                          <Link
+                            href={`/format-profiles/${p.id}`}
+                            className="btn btn-outline btn-sm"
                           >
-                            Hapus
-                          </LoadingButton>
-                        </form>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                            Detail
+                          </Link>
+                          {p.status === "active" ? (
+                            <form action={toggleProfileStatusAction.bind(null, p.id, "disabled")} className="inline">
+                              <LoadingButton
+                                variant="outline"
+                                size="sm"
+                                loadingText="..."
+                                confirm={`Disable profile "${p.name}"?\n\nUpload format ini akan fallback ke LLM lagi (cost + latency).`}
+                              >
+                                Disable
+                              </LoadingButton>
+                            </form>
+                          ) : (
+                            <form action={toggleProfileStatusAction.bind(null, p.id, "active")} className="inline">
+                              <LoadingButton variant="success" size="sm" loadingText="...">
+                                Aktifkan
+                              </LoadingButton>
+                            </form>
+                          )}
+                          <form action={deleteProfileAction.bind(null, p.id)} className="inline">
+                            <LoadingButton
+                              variant="danger"
+                              size="sm"
+                              loadingText="Menghapus..."
+                              confirm={
+                                `Hapus profile "${p.name}" PERMANEN?\n\n` +
+                                (p.upload_count > 0
+                                  ? `Profile ini sudah dipakai ${p.upload_count}× upload. Upload history TIDAK terhapus, tapi kolom referensi profile-nya akan jadi NULL.\n\n`
+                                  : "") +
+                                `Aksi ini tidak bisa di-undo. Lanjut?`
+                              }
+                            >
+                              Hapus
+                            </LoadingButton>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

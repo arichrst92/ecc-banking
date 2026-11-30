@@ -2,10 +2,11 @@ import type { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import PDFDocument from "pdfkit";
-import { getSession } from "@/lib/session";
+import { getActiveSession } from "@/lib/session";
+import { nowLabel } from "@/lib/format";
 import { queryOne } from "@/lib/db";
 import { getRates } from "@/lib/exchange-rate";
-import { FISCAL_MONTHS as MONTHS, computeFiscalMatrix } from "@/lib/fiscal";
+import { FISCAL_MONTHS as MONTHS, computeFiscalMatrix, summarizeFiscal, blockSubtotal } from "@/lib/fiscal";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -23,7 +24,7 @@ function slug(s: string) {
 type Col = { w: number; align: "left" | "right" };
 
 export async function GET(request: NextRequest) {
-  const session = getSession();
+  const session = await getActiveSession();
   if (!session) return Response.redirect(new URL("/login", request.url));
 
   const sp = request.nextUrl.searchParams;
@@ -54,25 +55,10 @@ export async function GET(request: NextRequest) {
     branchLabel = "Cabang Anda";
   }
 
-  const { actual, budget, blocks } = await computeFiscalMatrix({ year, filterBranchId, displayCurrency, rates });
+  const { actual, budget, blocks, kindByCat, missingRates } = await computeFiscalMatrix({ year, filterBranchId, displayCurrency, rates });
   const matrix = view === "budget" ? budget : actual;
   const sum = (a: number[] | undefined) => (a ? a.reduce((s, x) => s + x, 0) : 0);
-  const sign = (k: string) => (k === "expense" ? -1 : 1);
-
-  let revTotal = 0;
-  let expTotal = 0;
-  const net = new Array(12).fill(0);
-  for (const blk of blocks) {
-    for (const c of blk.cats) {
-      const row = matrix.get(c.id);
-      if (!row) continue;
-      for (let i = 0; i < 12; i++) net[i] += sign(blk.kind) * row[i];
-      const t = sum(row);
-      if (blk.kind === "revenue") revTotal += t;
-      else if (blk.kind === "expense") expTotal += t;
-    }
-  }
-  const netTotal = revTotal - expTotal;
+  const { net, revTotal, expTotal, netTotal } = summarizeFiscal(matrix, blocks, kindByCat);
 
   const isCompare = view === "compare";
 
@@ -136,7 +122,7 @@ export async function GET(request: NextRequest) {
   doc.font("Helvetica-Bold").fontSize(14).fillColor("#1a1a1a").text(`ECC — Laporan Fiskal ${year}`, M, M);
   doc.font("Helvetica").fontSize(9).fillColor("#4a4a4a")
     .text(`${branchLabel}  ·  ${displayCurrency}  ·  ${VIEW_LABEL[view]}`, M, doc.y + 2);
-  doc.fontSize(7.5).fillColor("#8a8a8a").text(`Diekspor: ${new Date().toLocaleString("id-ID")}`, M, doc.y + 1);
+  doc.fontSize(7.5).fillColor("#8a8a8a").text(`Diekspor: ${nowLabel()}`, M, doc.y + 1);
 
   // Ringkasan
   doc.moveDown(0.4);
@@ -146,6 +132,11 @@ export async function GET(request: NextRequest) {
   doc.fillColor("#c0392b").text(`Total Expenses: ${displayCurrency} ${num(expTotal)}`, M + 240, sy);
   doc.fillColor(netTotal >= 0 ? "#2e7d6e" : "#c0392b").text(`${netTotal >= 0 ? "Surplus" : "Defisit"}: ${displayCurrency} ${num(netTotal)}`, M + 490, sy);
   doc.fillColor("#1a1a1a");
+  if (missingRates.length > 0) {
+    doc.font("Helvetica-Oblique").fontSize(7.5).fillColor("#c0392b")
+      .text(`Kurs ${missingRates.join(", ")} belum diisi — nilai dalam mata uang tersebut tidak dihitung.`, M, doc.y + 4);
+    doc.fillColor("#1a1a1a");
+  }
   doc.moveDown(0.6);
 
   drawHeader();
@@ -168,11 +159,10 @@ export async function GET(request: NextRequest) {
     for (const blk of blocks) {
       ensureSpace();
       drawRow([blk.name.toUpperCase(), ...new Array(13).fill("")], { bold: true, fill: "#eaeaf0", color: "#1a1a1a" });
-      const subA = new Array(12).fill(0);
+      const subA = blockSubtotal(blk, matrix, kindByCat);
       for (const c of blk.cats) {
         ensureSpace();
         const row = matrix.get(c.id) ?? new Array(12).fill(0);
-        for (let i = 0; i < 12; i++) subA[i] += row[i];
         drawRow([c.account_code ?? "", c.name, ...row.map(monthTxt), num(sum(row))]);
       }
       ensureSpace();

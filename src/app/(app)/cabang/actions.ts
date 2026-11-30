@@ -8,7 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { BranchSchema } from "@/lib/validation";
 
 export async function createBranchAction(formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = BranchSchema.safeParse({
     name: formData.get("name"),
@@ -72,7 +72,7 @@ export async function createBranchAction(formData: FormData) {
 }
 
 export async function updateBranchAction(id: number, formData: FormData) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const parsed = BranchSchema.safeParse({
     name: formData.get("name"),
@@ -109,7 +109,7 @@ export async function updateBranchAction(id: number, formData: FormData) {
 }
 
 export async function deleteBranchAction(id: number) {
-  const session = requireGlobal();
+  const session = await requireGlobal();
 
   const branch = await queryOne<{ name: string }>(
     `SELECT name FROM branches WHERE id = $1`, [id]
