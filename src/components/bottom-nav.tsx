@@ -29,6 +29,7 @@ import {
   KeyRound,
   LogOut,
   ChevronDown,
+  DatabaseBackup,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -49,6 +50,7 @@ const SETTINGS: Item[] = [
   { href: "/kurs", label: "Mata Uang & Kurs", Icon: Coins },
   { href: "/format-profiles", label: "Format Parser", Icon: FileCog },
   { href: "/kode-akses", label: "Kode Akses", Icon: KeyRound },
+  { href: "/backup", label: "Backup Data", Icon: DatabaseBackup },
 ];
 
 const DOCK_HIDDEN_KEY = "ecc_finance_dock_hidden";

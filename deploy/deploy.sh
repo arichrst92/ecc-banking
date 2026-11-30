@@ -61,6 +61,13 @@ fi
 
 pm2 status
 
+# ── 8. Cron: cek jadwal backup → email tiap jam (idempotent) ──
+CRON_LINE="7 * * * * cd $APP_DIR && /usr/bin/env node scripts/backup-email.mjs >> /var/log/ecc-finance/backup-email.log 2>&1"
+if ! crontab -l 2>/dev/null | grep -q "scripts/backup-email.mjs"; then
+  (crontab -l 2>/dev/null; echo "$CRON_LINE") | crontab -
+  echo "   → Cron backup-email dipasang (tiap jam menit ke-7)."
+fi
+
 echo ""
 echo "═══════════════════════════════════════════════════════"
 echo "✅ Deploy selesai."
