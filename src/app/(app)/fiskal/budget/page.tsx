@@ -8,18 +8,13 @@ import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
 import { getRates, convertCurrency } from "@/lib/exchange-rate";
 import { FiskalFilters } from "../fiskal-filters";
+import { loadFiscalAccounts } from "@/lib/fiscal";
+import { Fragment } from "react";
 import { saveBudgetAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-type CatRow = {
-  id: number;
-  name: string;
-  account_code: string | null;
-  group_name: string | null;
-};
 
 export default async function BudgetPage({
   searchParams,
@@ -53,14 +48,8 @@ export default async function BudgetPage({
   }
   const branchOptions = branchList.map((b) => ({ value: String(b.id), label: `${b.name} (${b.code})` }));
 
-  // Hanya kategori ber-grup yang relevan untuk anggaran
-  const cats = await query<CatRow>(
-    `SELECT c.id, c.name, c.account_code, g.name AS group_name
-       FROM categories c
-       LEFT JOIN category_groups g ON g.id = c.group_id
-      WHERE c.group_id IS NOT NULL
-      ORDER BY g.display_order NULLS LAST, c.account_code NULLS LAST, c.priority, c.name`
-  );
+  // Daftar akun SAMA PERSIS dengan Laporan Fiskal (grup, urutan, termasuk "Lainnya (tanpa grup)")
+  const { cats, blocks } = await loadFiscalAccounts();
 
   // Existing budget values — dikonversi ke mata uang yang sedang dipilih, supaya
   // saat disimpan ulang (dengan label mata uang terpilih) nilainya tetap benar.
@@ -144,7 +133,7 @@ export default async function BudgetPage({
             title="Belum ada akun yang bisa dianggarkan"
             action={<Link href="/kategori/grup" className="btn btn-gold btn-sm">Atur Grup Kategori</Link>}
           >
-            Anggaran diisi per akun yang sudah masuk grup (Revenue / Expenses). Atur grupnya dulu di menu Grup Kategori.
+            Belum ada kategori. Tambahkan kategori dan grupnya dulu di menu Kategori.
           </EmptyState>
         </div>
       ) : (
@@ -170,14 +159,19 @@ export default async function BudgetPage({
               <thead>
                 <tr>
                   <th className="text-left">Account</th>
-                  <th className="text-left">Description</th>
+                  <th className="text-left">Account Description</th>
                   {MONTHS.map((m) => (
                     <th key={m} className="text-right">{m}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {cats.map((c) => (
+                {blocks.map((blk) => (
+                  <Fragment key={blk.key}>
+                  <tr className="fm-grp dt-group">
+                    <td colSpan={14}><span className="sticky left-2">{blk.name}</span></td>
+                  </tr>
+                {blk.cats.map((c) => (
                   <tr key={c.id}>
                     <td className="py-1 px-2 text-[12px] font-mono text-ink-2">{c.account_code ?? ""}</td>
                     <td className="py-1 px-2 text-[12px]">{c.name}</td>
@@ -194,6 +188,8 @@ export default async function BudgetPage({
                       </td>
                     ))}
                   </tr>
+                ))}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

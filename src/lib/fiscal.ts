@@ -48,6 +48,35 @@ export function categoryValue(kind: Kind, cin: number, cout: number): number {
 /** Tanda kontribusi ke Net Surplus: expense mengurangi, lainnya menambah. */
 export const netSign = (k: Kind) => (k === "expense" ? -1 : 1);
 
+/**
+ * Daftar akun (kategori) + pengelompokan per grup untuk Laporan Fiskal.
+ * SATU sumber untuk Laporan Fiskal, Input Anggaran, dan export — supaya
+ * daftar & urutan Account Description selalu sama di semua tempat.
+ */
+export async function loadFiscalAccounts(): Promise<{ cats: CatRow[]; blocks: GroupBlock[] }> {
+  const cats = await query<CatRow>(
+    `SELECT c.id, c.name, c.type, c.account_code, c.group_id,
+            g.name AS group_name, g.kind, g.display_order AS group_order
+       FROM categories c
+       LEFT JOIN category_groups g ON g.id = c.group_id
+      ORDER BY g.display_order NULLS LAST, c.account_code NULLS LAST, c.priority, c.name`
+  );
+  const blocks: GroupBlock[] = [];
+  const blockIdx = new Map<string, GroupBlock>();
+  for (const c of cats) {
+    const key = c.group_id ? `g${c.group_id}` : "none";
+    let blk = blockIdx.get(key);
+    if (!blk) {
+      // Blok tanpa grup berisi kategori campuran → kind "other" (subtotal = net)
+      blk = { key, name: c.group_name ?? "Lainnya (tanpa grup)", kind: c.group_id ? effKind(c) : "other", cats: [] };
+      blockIdx.set(key, blk);
+      blocks.push(blk);
+    }
+    blk.cats.push(c);
+  }
+  return { cats, blocks };
+}
+
 export interface FiscalMatrix {
   cats: CatRow[];
   kindByCat: Map<number, Kind>;
@@ -122,13 +151,7 @@ export async function computeFiscalMatrix(opts: {
   const { year, filterBranchId, displayCurrency } = opts;
   const rates = opts.rates ?? (await getRates());
 
-  const cats = await query<CatRow>(
-    `SELECT c.id, c.name, c.type, c.account_code, c.group_id,
-            g.name AS group_name, g.kind, g.display_order AS group_order
-       FROM categories c
-       LEFT JOIN category_groups g ON g.id = c.group_id
-      ORDER BY g.display_order NULLS LAST, c.account_code NULLS LAST, c.priority, c.name`
-  );
+  const { cats, blocks } = await loadFiscalAccounts();
 
   const actParams: unknown[] = [year];
   let actBranch = "";
@@ -186,20 +209,6 @@ export async function computeFiscalMatrix(opts: {
     const conv = convertCurrency(toNumber(r.amt), r.currency, displayCurrency, rates);
     if (conv === null) { missing.add(r.currency); continue; }
     ensure(budget, r.category_id)[r.month - 1] += conv;
-  }
-
-  const blocks: GroupBlock[] = [];
-  const blockIdx = new Map<string, GroupBlock>();
-  for (const c of cats) {
-    const key = c.group_id ? `g${c.group_id}` : "none";
-    let blk = blockIdx.get(key);
-    if (!blk) {
-      // Blok tanpa grup berisi kategori campuran → kind "other" (subtotal = net)
-      blk = { key, name: c.group_name ?? "Lainnya (tanpa grup)", kind: c.group_id ? effKind(c) : "other", cats: [] };
-      blockIdx.set(key, blk);
-      blocks.push(blk);
-    }
-    blk.cats.push(c);
   }
 
   return { cats, kindByCat, actual, budget, blocks, rates, missingRates: [...missing].sort() };
