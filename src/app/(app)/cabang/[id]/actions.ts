@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { db, queryOne } from "@/lib/db";
+import { db, queryOne, tx } from "@/lib/db";
 import { requireGlobal } from "@/lib/session";
 import { logAudit } from "@/lib/audit";
 import { SegmentSchema } from "@/lib/validation";
@@ -86,14 +86,22 @@ export async function deleteSegmentAction(branchId: number, segmentId: number) {
   );
   if (!seg) redirect(`/cabang/${branchId}?err=Tipe%20Dana%20tidak%20ditemukan`);
 
-  const subCount = await queryOne<{ count: string }>(
-    `SELECT COUNT(*)::TEXT AS count FROM sub_segments WHERE segment_id=$1`, [segmentId]
+  // Boleh dihapus selama belum ada rekening di dalamnya — sub-kelompok kosong
+  // (mis. "Umum" bawaan) ikut terhapus, supaya pengguna tidak perlu menghapus satu-satu.
+  const accCount = await queryOne<{ count: string }>(
+    `SELECT COUNT(*)::TEXT AS count FROM accounts a
+       JOIN sub_segments ss ON ss.id = a.sub_segment_id
+      WHERE ss.segment_id = $1`,
+    [segmentId]
   );
-  if (Number(subCount?.count ?? 0) > 0) {
-    redirect(`/cabang/${branchId}?err=${encodeURIComponent(`Tidak bisa hapus — ${subCount?.count} Sub Tipe Dana masih ada di sini`)}`);
+  if (Number(accCount?.count ?? 0) > 0) {
+    redirect(`/cabang/${branchId}?err=${encodeURIComponent(`Tipe Dana "${seg.name}" belum bisa dihapus — masih ada ${accCount?.count} rekening di dalamnya.`)}`);
   }
 
-  await db.query(`DELETE FROM segments WHERE id=$1 AND branch_id=$2`, [segmentId, branchId]);
+  await tx(async (c) => {
+    await c.query(`DELETE FROM sub_segments WHERE segment_id=$1`, [segmentId]);
+    await c.query(`DELETE FROM segments WHERE id=$1 AND branch_id=$2`, [segmentId, branchId]);
+  });
   await logAudit(session, "delete_segment", {
     target_table: "segments", target_id: segmentId, details: { name: seg.name },
   });

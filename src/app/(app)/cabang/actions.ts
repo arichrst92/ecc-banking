@@ -19,17 +19,18 @@ export async function createBranchAction(formData: FormData) {
     notes: formData.get("notes") || null,
   });
   if (!parsed.success) {
-    redirect(`/cabang?err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`);
+    redirect(`/cabang?show=form&err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`);
   }
 
   const d = parsed.data;
+  let newId = 0;
   try {
     const { rows } = await db.query<{ id: number }>(
       `INSERT INTO branches (name, code, pic_name, pic_phone, status, notes)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [d.name, d.code.toUpperCase(), d.pic_name, d.pic_phone, d.status, d.notes]
     );
-    const newId = rows[0].id;
+    newId = rows[0].id;
 
     // Auto-create placeholder auth code untuk cabang baru. Reset di /kode-akses.
     await db.query(
@@ -62,13 +63,14 @@ export async function createBranchAction(formData: FormData) {
     });
   } catch (e: any) {
     if (e.code === "23505") {
-      redirect(`/cabang?err=${encodeURIComponent("Kode cabang sudah dipakai")}`);
+      redirect(`/cabang?show=form&err=${encodeURIComponent("Kode cabang sudah dipakai")}`);
     }
     throw e;
   }
 
   revalidatePath("/cabang");
-  redirect("/cabang?msg=Cabang%20ditambahkan%20%E2%80%94%20jangan%20lupa%20set%20kode%20akses");
+  // Langsung ke halaman cabang baru supaya bendahara bisa lanjut menambah rekening
+  redirect(`/cabang/${newId}?baru=1`);
 }
 
 export async function updateBranchAction(id: number, formData: FormData) {
@@ -83,7 +85,7 @@ export async function updateBranchAction(id: number, formData: FormData) {
     notes: formData.get("notes") || null,
   });
   if (!parsed.success) {
-    redirect(`/cabang?err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`);
+    redirect(`/cabang/${id}?ubah=1&err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`);
   }
 
   const d = parsed.data;
@@ -99,13 +101,14 @@ export async function updateBranchAction(id: number, formData: FormData) {
     });
   } catch (e: any) {
     if (e.code === "23505") {
-      redirect(`/cabang?err=${encodeURIComponent("Kode cabang sudah dipakai")}`);
+      redirect(`/cabang/${id}?ubah=1&err=${encodeURIComponent("Kode cabang sudah dipakai cabang lain")}`);
     }
     throw e;
   }
 
   revalidatePath("/cabang");
-  redirect("/cabang?msg=Cabang%20diperbarui");
+  revalidatePath(`/cabang/${id}`);
+  redirect(`/cabang/${id}?msg=${encodeURIComponent("Info cabang disimpan")}`);
 }
 
 export async function deleteBranchAction(id: number) {
@@ -120,7 +123,7 @@ export async function deleteBranchAction(id: number) {
     `SELECT COUNT(*)::TEXT AS count FROM accounts WHERE branch_id = $1`, [id]
   );
   if (Number(acc?.count ?? 0) > 0) {
-    redirect(`/cabang?err=${encodeURIComponent(`Tidak bisa hapus — ${acc?.count} rekening masih terdaftar di cabang ini`)}`);
+    redirect(`/cabang/${id}?err=${encodeURIComponent(`Cabang belum bisa dihapus — masih ada ${acc?.count} rekening. Hapus atau pindahkan rekeningnya dulu.`)}`);
   }
 
   await db.query(`DELETE FROM branches WHERE id = $1`, [id]);

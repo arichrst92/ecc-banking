@@ -28,7 +28,7 @@ export async function createAccountAction(
     status: formData.get("status"),
   });
   if (!parsed.success) {
-    redirect(back(branchId, segmentId, subId, `?err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`));
+    redirect(back(branchId, segmentId, subId, `?show=form&err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`));
   }
 
   const d = parsed.data;
@@ -45,13 +45,13 @@ export async function createAccountAction(
     });
   } catch (e: any) {
     if (e.code === "23505") {
-      redirect(back(branchId, segmentId, subId, `?err=${encodeURIComponent("Rekening bank+nomor sudah terdaftar di sistem (mungkin di cabang/sub lain)")}`));
+      redirect(back(branchId, segmentId, subId, `?show=form&err=${encodeURIComponent("Nomor rekening ini sudah terdaftar (mungkin di cabang lain)")}`));
     }
     throw e;
   }
 
   revalidatePath(back(branchId, segmentId, subId));
-  redirect(back(branchId, segmentId, subId, `?msg=Rekening%20ditambahkan`));
+  redirect(`/cabang/${branchId}?msg=${encodeURIComponent("Rekening ditambahkan")}#sub-${subId}`);
 }
 
 export async function updateAccountAction(
@@ -73,7 +73,7 @@ export async function updateAccountAction(
     status: formData.get("status"),
   });
   if (!parsed.success) {
-    redirect(back(branchId, segmentId, subId, `?err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`));
+    redirect(back(branchId, segmentId, subId, `?edit=${accountId}&err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`));
   }
 
   const d = parsed.data;
@@ -90,13 +90,13 @@ export async function updateAccountAction(
     });
   } catch (e: any) {
     if (e.code === "23505") {
-      redirect(back(branchId, segmentId, subId, `?err=${encodeURIComponent("Bank+nomor rekening sudah dipakai akun lain")}`));
+      redirect(back(branchId, segmentId, subId, `?edit=${accountId}&err=${encodeURIComponent("Nomor rekening ini sudah dipakai rekening lain")}`));
     }
     throw e;
   }
 
   revalidatePath(back(branchId, segmentId, subId));
-  redirect(back(branchId, segmentId, subId, `?msg=Rekening%20diperbarui`));
+  redirect(`/cabang/${branchId}?msg=${encodeURIComponent("Rekening disimpan")}#sub-${subId}`);
 }
 
 export async function deleteAccountAction(
@@ -111,7 +111,7 @@ export async function deleteAccountAction(
     `SELECT COUNT(*)::TEXT AS count FROM transactions WHERE account_id = $1`, [accountId]
   );
   if (Number(inUse?.count ?? 0) > 0) {
-    redirect(back(branchId, segmentId, subId, `?err=${encodeURIComponent(`Tidak bisa hapus — ${inUse?.count} transaksi masih terdaftar`)}`));
+    redirect(`/cabang/${branchId}?err=${encodeURIComponent(`Rekening belum bisa dihapus — sudah ada ${inUse?.count} transaksi tercatat. Ubah statusnya menjadi Nonaktif saja.`)}`);
   }
 
   const acc = await queryOne<{ bank: string; account_number: string }>(
@@ -124,5 +124,5 @@ export async function deleteAccountAction(
   });
 
   revalidatePath(back(branchId, segmentId, subId));
-  redirect(back(branchId, segmentId, subId, `?msg=Rekening%20dihapus`));
+  redirect(`/cabang/${branchId}?msg=${encodeURIComponent("Rekening dihapus")}#sub-${subId}`);
 }

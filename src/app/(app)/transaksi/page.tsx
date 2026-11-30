@@ -394,7 +394,7 @@ export default async function TransaksiPage({
               <p className="text-[10px] text-bad-2 mt-1">
                 Tipe Dana ini belum punya Sub Tipe Dana.{" "}
                 <Link
-                  href={`/cabang/${filterBranchId}/tipe-dana/${filterSegmentId}`}
+                  href={`/cabang/${filterBranchId}/tipe-dana/${filterSegmentId}?show=form`}
                   className="underline"
                 >
                   Tambah →

@@ -21,7 +21,7 @@ export async function createSubSegmentAction(branchId: number, segmentId: number
     display_order: formData.get("display_order") || 0,
   });
   if (!parsed.success) {
-    redirect(back(branchId, segmentId, `?err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`));
+    redirect(back(branchId, segmentId, `?show=form&err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`));
   }
 
   const d = parsed.data;
@@ -36,13 +36,13 @@ export async function createSubSegmentAction(branchId: number, segmentId: number
     });
   } catch (e: any) {
     if (e.code === "23505") {
-      redirect(back(branchId, segmentId, `?err=${encodeURIComponent("Nama Sub Tipe Dana sudah dipakai")}`));
+      redirect(back(branchId, segmentId, `?show=form&err=${encodeURIComponent("Nama sub-kelompok sudah dipakai di Tipe Dana ini")}`));
     }
     throw e;
   }
 
   revalidatePath(back(branchId, segmentId));
-  redirect(back(branchId, segmentId, `?msg=Sub%20Tipe%20Dana%20ditambahkan`));
+  redirect(`/cabang/${branchId}?msg=${encodeURIComponent("Sub-kelompok ditambahkan")}#seg-${segmentId}`);
 }
 
 export async function updateSubSegmentAction(branchId: number, segmentId: number, subId: number, formData: FormData) {
@@ -56,7 +56,7 @@ export async function updateSubSegmentAction(branchId: number, segmentId: number
     display_order: formData.get("display_order") || 0,
   });
   if (!parsed.success) {
-    redirect(back(branchId, segmentId, `?err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`));
+    redirect(back(branchId, segmentId, `?edit=${subId}&err=${encodeURIComponent(parsed.error.issues[0]?.message ?? "Input tidak valid")}`));
   }
 
   const d = parsed.data;
@@ -72,13 +72,13 @@ export async function updateSubSegmentAction(branchId: number, segmentId: number
     });
   } catch (e: any) {
     if (e.code === "23505") {
-      redirect(back(branchId, segmentId, `?err=${encodeURIComponent("Nama Sub Tipe Dana sudah dipakai")}`));
+      redirect(back(branchId, segmentId, `?edit=${subId}&err=${encodeURIComponent("Nama sub-kelompok sudah dipakai di Tipe Dana ini")}`));
     }
     throw e;
   }
 
   revalidatePath(back(branchId, segmentId));
-  redirect(back(branchId, segmentId, `?msg=Sub%20Tipe%20Dana%20diperbarui`));
+  redirect(`/cabang/${branchId}?msg=${encodeURIComponent("Sub-kelompok disimpan")}#seg-${segmentId}`);
 }
 
 export async function deleteSubSegmentAction(branchId: number, segmentId: number, subId: number) {
@@ -87,13 +87,13 @@ export async function deleteSubSegmentAction(branchId: number, segmentId: number
   const sub = await queryOne<{ name: string }>(
     `SELECT name FROM sub_segments WHERE id=$1 AND segment_id=$2`, [subId, segmentId]
   );
-  if (!sub) redirect(back(branchId, segmentId, "?err=Sub%20Tipe%20Dana%20tidak%20ditemukan"));
+  if (!sub) redirect(`/cabang/${branchId}?err=${encodeURIComponent("Sub-kelompok tidak ditemukan")}`);
 
   const acc = await queryOne<{ count: string }>(
     `SELECT COUNT(*)::TEXT AS count FROM accounts WHERE sub_segment_id=$1`, [subId]
   );
   if (Number(acc?.count ?? 0) > 0) {
-    redirect(back(branchId, segmentId, `?err=${encodeURIComponent(`Tidak bisa hapus — ${acc?.count} rekening masih ada di sini`)}`));
+    redirect(`/cabang/${branchId}?err=${encodeURIComponent(`Sub-kelompok belum bisa dihapus — masih ada ${acc?.count} rekening di dalamnya.`)}`);
   }
 
   await db.query(`DELETE FROM sub_segments WHERE id=$1 AND segment_id=$2`, [subId, segmentId]);
@@ -102,5 +102,5 @@ export async function deleteSubSegmentAction(branchId: number, segmentId: number
   });
 
   revalidatePath(back(branchId, segmentId));
-  redirect(back(branchId, segmentId, "?msg=Sub%20Tipe%20Dana%20dihapus"));
+  redirect(`/cabang/${branchId}?msg=${encodeURIComponent("Sub-kelompok dihapus")}#seg-${segmentId}`);
 }

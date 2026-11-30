@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AlertTriangle, CheckCircle2, ChevronRight, KeyRound, Landmark, Plus, Search, User, Wallet } from "lucide-react";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
-import { formatMoney, formatDateTime } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { LoadingButton } from "@/components/loading-button";
-import { createBranchAction, updateBranchAction, deleteBranchAction } from "./actions";
+import { createBranchAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,361 +17,206 @@ type BranchRow = {
   pic_name: string;
   pic_phone: string | null;
   status: "aktif" | "nonaktif" | "review";
-  notes: string | null;
-  segment_count: number;
-  sub_count: number;
   account_count: number;
-  // Saldo agg per currency
-  saldo_summary: Array<{ currency: string; total: string; accounts: number }>;
-  // Activity
+  saldo_summary: Array<{ currency: string; total: string }>;
   last_upload_at: string | null;
-  upload_count_30d: number;
-  tx_count_30d: number;
-  // Per Tipe Dana brief
-  tipe_dana_chips: Array<{ name: string; account_count: number }>;
+  code_not_set: boolean;
 };
+
+const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
+  aktif: { text: "Aktif", cls: "chip-green" },
+  review: { text: "Sedang ditinjau", cls: "chip-amber" },
+  nonaktif: { text: "Nonaktif", cls: "chip-gray" },
+};
+
+function sejak(iso: string | null): string {
+  if (!iso) return "belum pernah upload";
+  const hari = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (hari <= 0) return "upload hari ini";
+  if (hari === 1) return "upload kemarin";
+  if (hari < 30) return `upload ${hari} hari lalu`;
+  return `upload ${Math.floor(hari / 30)} bulan lalu`;
+}
 
 export default async function CabangPage({
   searchParams,
 }: {
-  searchParams: { show?: string; edit?: string; err?: string; msg?: string };
+  searchParams: { show?: string; q?: string; err?: string; msg?: string };
 }) {
   const session = getSession()!;
   if (session.role !== "global") redirect("/dashboard");
 
+  const q = (searchParams.q ?? "").trim();
   const branches = await query<BranchRow>(
-    `SELECT b.*,
-            COALESCE((SELECT COUNT(*)::INT FROM segments s WHERE s.branch_id = b.id), 0) AS segment_count,
-            COALESCE((SELECT COUNT(*)::INT FROM sub_segments ss
-                       JOIN segments s ON s.id = ss.segment_id
-                       WHERE s.branch_id = b.id), 0) AS sub_count,
-            COALESCE((SELECT COUNT(*)::INT FROM accounts a WHERE a.branch_id = b.id), 0) AS account_count,
+    `SELECT b.id, b.name, b.code, b.pic_name, b.pic_phone, b.status,
+            (SELECT COUNT(*)::INT FROM accounts a WHERE a.branch_id = b.id) AS account_count,
             COALESCE((
-              SELECT json_agg(json_build_object(
-                'currency', s.currency,
-                'total', s.total::TEXT,
-                'accounts', s.accounts
-              ) ORDER BY s.currency)
-              FROM (
-                SELECT a.currency, SUM(a.current_balance) AS total, COUNT(*)::INT AS accounts
-                  FROM accounts a
-                 WHERE a.branch_id = b.id AND a.status = 'aktif'
-                 GROUP BY a.currency
-              ) s
+              SELECT json_agg(json_build_object('currency', s.currency, 'total', s.total::TEXT) ORDER BY s.currency)
+                FROM (SELECT a.currency, SUM(a.current_balance) AS total
+                        FROM accounts a WHERE a.branch_id = b.id AND a.status = 'aktif'
+                       GROUP BY a.currency) s
             ), '[]'::json) AS saldo_summary,
-            (SELECT MAX(uploaded_at) FROM uploads u WHERE u.branch_id = b.id) AS last_upload_at,
-            COALESCE((SELECT COUNT(*)::INT FROM uploads u
-                       WHERE u.branch_id = b.id
-                         AND u.status = 'success'
-                         AND u.archived_at IS NULL
-                         AND u.uploaded_at > NOW() - INTERVAL '30 days'), 0) AS upload_count_30d,
-            COALESCE((SELECT COUNT(*)::INT FROM transactions t
-                       WHERE t.branch_id = b.id
-                         AND t.created_at > NOW() - INTERVAL '30 days'
-                         AND t.archived_at IS NULL), 0) AS tx_count_30d,
-            COALESCE((
-              SELECT json_agg(json_build_object(
-                'name', x.segment_name,
-                'account_count', x.account_count
-              ) ORDER BY x.segment_name)
-              FROM (
-                SELECT s.name AS segment_name,
-                       COUNT(DISTINCT a.id)::INT AS account_count
-                  FROM segments s
-                  LEFT JOIN sub_segments ss ON ss.segment_id = s.id
-                  LEFT JOIN accounts a ON a.sub_segment_id = ss.id
-                 WHERE s.branch_id = b.id AND s.status = 'aktif'
-                 GROUP BY s.id, s.name
-              ) x
-            ), '[]'::json) AS tipe_dana_chips
+            (SELECT MAX(uploaded_at)::TEXT FROM uploads u WHERE u.branch_id = b.id AND u.archived_at IS NULL) AS last_upload_at,
+            COALESCE((SELECT code_hash LIKE 'PLACEHOLDER%' FROM auth_codes ac
+                       WHERE ac.scope = 'branch' AND ac.branch_id = b.id AND ac.is_active LIMIT 1), true) AS code_not_set
        FROM branches b
-       ORDER BY b.status, b.name`
+      WHERE ($1 = '' OR b.name ILIKE '%' || $1 || '%' OR b.code ILIKE '%' || $1 || '%' OR b.pic_name ILIKE '%' || $1 || '%')
+      ORDER BY CASE b.status WHEN 'aktif' THEN 0 WHEN 'review' THEN 1 ELSE 2 END, b.name`,
+    [q]
   );
 
-  const showForm = searchParams.show === "form" || !!searchParams.edit;
-  const editing = searchParams.edit
-    ? branches.find((b) => b.id === Number(searchParams.edit))
-    : null;
-  const isEdit = !!editing;
-
-  // Top stats
-  const totalCabang = branches.length;
-  const cabangAktif = branches.filter((b) => b.status === "aktif").length;
-  const totalRekening = branches.reduce((s, b) => s + b.account_count, 0);
-  const totalSaldoByCurrency: Record<string, number> = {};
-  for (const b of branches) {
-    for (const s of b.saldo_summary) {
-      const cur = s.currency || "IDR";
-      totalSaldoByCurrency[cur] = (totalSaldoByCurrency[cur] ?? 0) + parseFloat(s.total);
-    }
-  }
+  const showForm = searchParams.show === "form";
+  const aktif = branches.filter((b) => b.status === "aktif").length;
+  const totalRek = branches.reduce((s, b) => s + b.account_count, 0);
 
   return (
     <>
       <Topbar
         title="Kelola Cabang"
         role={session.role}
-        subtitle={`${totalCabang} cabang · ${cabangAktif} aktif · ${totalRekening} rekening terdaftar`}
+        subtitle="Pilih cabang untuk mengatur rekening bank-nya, atau tambah cabang baru."
       />
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
-          <p className="text-[12px] text-bad-2">{searchParams.err}</p>
+        <div className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {searchParams.err}
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
-          <p className="text-[12px] text-good">{searchParams.msg}</p>
+        <div className="mb-4 flex gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> {searchParams.msg}
         </div>
       )}
 
-      {/* Top summary stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-        <div className="stat-card">
-          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">CABANG AKTIF</div>
-          <div className="text-[22px] font-bold leading-none text-brand-orange">
-            {cabangAktif}<span className="text-[14px] text-ink-3 font-normal"> / {totalCabang}</span>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">TOTAL REKENING</div>
-          <div className="text-[22px] font-bold leading-none">{totalRekening}</div>
-          <div className="text-[10px] text-ink-3 mt-1">
-            di {branches.reduce((s, b) => s + b.sub_count, 0)} Sub Tipe Dana
-          </div>
-        </div>
-        <div className="stat-card md:col-span-2">
-          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">TOTAL SALDO KONSOLIDASI</div>
-          <div className="flex flex-wrap gap-3">
-            {Object.entries(totalSaldoByCurrency).length === 0 ? (
-              <span className="text-ink-3 text-[14px]">—</span>
-            ) : (
-              Object.entries(totalSaldoByCurrency).map(([cur, total]) => (
-                <div key={cur}>
-                  <div className="text-[11px] text-ink-3 font-mono">{cur}</div>
-                  <div className="text-[18px] font-bold leading-none">{formatMoney(total, cur)}</div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-
-      {!showForm && (
-        <div className="mb-4 flex justify-end">
-          <Link href="/cabang?show=form" className="btn btn-gold">+ Tambah Cabang</Link>
-        </div>
-      )}
-
-      {showForm && (
-        <div className="card mb-4">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-[14px]">
-              {isEdit ? `Edit Cabang — ${editing!.name}` : "Tambah Cabang Baru"}
-            </h2>
-            <Link href="/cabang" className="btn btn-outline btn-sm">Batal</Link>
-          </div>
-
-          <form
-            action={isEdit ? updateBranchAction.bind(null, editing!.id) : createBranchAction}
-            className="grid grid-cols-1 md:grid-cols-2 gap-3"
-          >
-            <div className="md:col-span-2">
-              <label className="form-label">Nama Cabang</label>
-              <input name="name" className="form-input" defaultValue={editing?.name ?? ""} placeholder="Mis. Jemaat Jakarta Pusat" required />
-            </div>
-            <div>
-              <label className="form-label">Kode Cabang</label>
-              <input name="code" className="form-input uppercase" defaultValue={editing?.code ?? ""} placeholder="Mis. JKT-P" pattern="[A-Za-z0-9\-]{2,16}" required />
-              <p className="text-[10px] text-ink-3 mt-1">Huruf, angka, strip. Maks 16 karakter.</p>
-            </div>
-            <div>
-              <label className="form-label">Status</label>
-              <select name="status" className="form-select" defaultValue={editing?.status ?? "aktif"}>
-                <option value="aktif">Aktif</option>
-                <option value="review">Review</option>
-                <option value="nonaktif">Non-aktif</option>
-              </select>
-            </div>
-            <div>
-              <label className="form-label">Nama PIC</label>
-              <input name="pic_name" className="form-input" defaultValue={editing?.pic_name ?? ""} placeholder="Mis. Pdt. Andreas Santoso" required />
-            </div>
-            <div>
-              <label className="form-label">No. WhatsApp PIC</label>
-              <input name="pic_phone" className="form-input" defaultValue={editing?.pic_phone ?? ""} placeholder="Mis. +6281234567890" />
-            </div>
-            <div className="md:col-span-2">
-              <label className="form-label">Catatan (opsional)</label>
-              <textarea name="notes" className="form-textarea" rows={2} defaultValue={editing?.notes ?? ""} />
-            </div>
-            <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-              <Link href="/cabang" className="btn btn-outline">Batal</Link>
-              <LoadingButton variant="primary" loadingText="Menyimpan...">
-                {isEdit ? "Simpan Perubahan" : "Tambah Cabang"}
-              </LoadingButton>
-            </div>
-          </form>
-
-          {!isEdit && (
-            <p className="text-[11px] text-ink-3 mt-3">
-              💡 Setelah cabang ditambahkan, kode akses 8-digit akan otomatis di-create dengan placeholder.
-              Jangan lupa <Link href="/kode-akses" className="text-info underline">set kode akses</Link> sebelum dipakai bendahara.
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Branch rich cards */}
-      <div className="space-y-4">
-        {branches.length === 0 && (
-          <div className="card text-center py-12">
-            <p className="text-[14px] text-ink-3 mb-2">Belum ada cabang terdaftar.</p>
-            <Link href="/cabang?show=form" className="btn btn-gold inline-flex">
-              + Tambah Cabang Pertama
-            </Link>
-          </div>
+      {/* Aksi utama: cari + tambah */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <form className="flex min-w-0 flex-1 basis-[240px] items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 focus-within:ring-2 focus-within:ring-brand-500">
+          <Search className="h-4 w-4 shrink-0 text-neutral-400" />
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Cari nama cabang, kode, atau penanggung jawab…"
+            className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none"
+          />
+        </form>
+        {!showForm && (
+          <Link href="/cabang?show=form" className="btn btn-primary">
+            <Plus className="h-4 w-4" /> Tambah cabang
+          </Link>
         )}
-        {branches.map((b) => {
-          const statusClass =
-            b.status === "aktif" ? "chip-green" : b.status === "review" ? "chip-amber" : "chip-gray";
-          const isInactive = b.status === "nonaktif";
-
-          return (
-            <div
-              key={b.id}
-              className={`card ${isInactive ? "opacity-70" : ""} border-l-4 ${
-                b.status === "aktif"
-                  ? "border-l-good"
-                  : b.status === "review"
-                  ? "border-l-[#f5d98a]"
-                  : "border-l-ink-3"
-              }`}
-            >
-              {/* Header */}
-              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 mb-4">
-                <div className="min-w-0 flex-1 basis-[200px]">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-serif text-[18px] font-semibold text-navy">{b.name}</h3>
-                    <span className="font-mono text-[11px] text-ink-3 bg-cream-2 px-1.5 py-0.5 rounded">
-                      {b.code}
-                    </span>
-                    <span className={`chip ${statusClass}`}>{b.status}</span>
-                  </div>
-                  <div className="flex items-center gap-3 mt-1.5 text-[12px] text-ink-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="text-ink-3">👤</span>
-                      {b.pic_name}
-                    </span>
-                    {b.pic_phone && (
-                      <a
-                        href={`https://wa.me/${b.pic_phone.replace(/[^\d]/g, "")}`}
-                        target="_blank"
-                        rel="noopener"
-                        className="inline-flex items-center gap-1 text-good hover:underline"
-                      >
-                        <span>📱</span>
-                        {b.pic_phone}
-                      </a>
-                    )}
-                  </div>
-                  {b.notes && (
-                    <p className="text-[11px] text-ink-3 italic mt-1.5">📝 {b.notes}</p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 shrink-0">
-                  <Link href={`/cabang/${b.id}`} className="btn btn-primary btn-sm">
-                    Kelola Struktur →
-                  </Link>
-                  <Link href={`/cabang?edit=${b.id}`} className="btn btn-outline btn-sm">
-                    Edit
-                  </Link>
-                  <form action={deleteBranchAction.bind(null, b.id)} className="inline">
-                    <LoadingButton
-                      variant="danger"
-                      size="sm"
-                      loadingText="..."
-                      confirm={`Hapus cabang "${b.name}"?\n\nAksi ini DIBLOCK kalau masih ada rekening. Hapus rekening + Sub Tipe Dana + Tipe Dana dulu kalau ingin lanjut.`}
-                    >
-                      Hapus
-                    </LoadingButton>
-                  </form>
-                </div>
-              </div>
-
-              {/* Stats grid */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                <div className="bg-cream-2 rounded-lg p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tipe Dana</div>
-                  <div className="text-[20px] font-bold text-navy">{b.segment_count}</div>
-                  <div className="text-[10px] text-ink-3 mt-0.5">
-                    {b.sub_count} Sub · {b.account_count} Rek
-                  </div>
-                </div>
-                <div className="bg-cream-2 rounded-lg p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-ink-3 font-medium">Upload 30 Hari</div>
-                  <div className="text-[20px] font-bold text-navy">{b.upload_count_30d}</div>
-                  <div className="text-[10px] text-ink-3 mt-0.5">
-                    {b.tx_count_30d} transaksi tercatat
-                  </div>
-                </div>
-                <div className="bg-cream-2 rounded-lg p-3 md:col-span-2">
-                  <div className="text-[10px] uppercase tracking-wider text-ink-3 font-medium mb-1">
-                    Saldo Konsolidasi
-                  </div>
-                  {b.saldo_summary.length === 0 ? (
-                    <div className="text-[13px] text-ink-3 italic">Belum ada rekening</div>
-                  ) : (
-                    <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {b.saldo_summary.map((s) => (
-                        <div key={s.currency}>
-                          <span className="text-[10px] text-ink-3 font-mono mr-1">{s.currency}</span>
-                          <span className="text-[15px] font-semibold">
-                            {formatMoney(s.total, s.currency)}
-                          </span>
-                          <span className="text-[10px] text-ink-3 ml-1">
-                            ({s.accounts} rek)
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Tipe Dana chips */}
-              {b.tipe_dana_chips.length > 0 && (
-                <div>
-                  <div className="text-[10px] uppercase tracking-wider text-ink-3 font-medium mb-1.5">
-                    Tipe Dana Terdaftar
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {b.tipe_dana_chips.map((td) => (
-                      <Link
-                        key={td.name}
-                        href={`/cabang/${b.id}`}
-                        className="inline-flex items-center gap-1.5 bg-brand-orange-soft text-brand-orange px-2.5 py-1 rounded-full text-[11px] font-medium hover:bg-brand-orange/15 transition-colors"
-                      >
-                        <span>📌</span>
-                        <span>{td.name}</span>
-                        <span className="text-ink-3 font-normal">· {td.account_count} rek</span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Last activity */}
-              {b.last_upload_at && (
-                <div className="mt-3 pt-3 border-t border-line text-[10px] text-ink-3">
-                  Upload terakhir: <span className="font-medium">{formatDateTime(b.last_upload_at)}</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
       </div>
+
+      {/* Form tambah cabang — hanya isian penting, sisanya di "lanjutan" */}
+      {showForm && (
+        <form action={createBranchAction} className="card mb-5 space-y-4">
+          <div>
+            <h2 className="text-base font-semibold text-neutral-900">Tambah cabang baru</h2>
+            <p className="text-sm text-neutral-500">Setelah disimpan, Anda langsung diarahkan untuk menambah rekening bank cabang ini.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <label className="block md:col-span-2">
+              <span className="form-label">Nama cabang</span>
+              <input name="name" className="form-input" placeholder="Mis. ECC Jakarta Pusat" required autoFocus />
+            </label>
+            <label className="block">
+              <span className="form-label">Kode singkat</span>
+              <input name="code" className="form-input uppercase" placeholder="Mis. JKT-P" pattern="[A-Za-z0-9\-]{2,16}" required />
+              <span className="mt-1 block text-xs text-neutral-500">Singkatan unik 2–16 huruf/angka, boleh pakai strip.</span>
+            </label>
+            <label className="block">
+              <span className="form-label">Penanggung jawab</span>
+              <input name="pic_name" className="form-input" placeholder="Mis. Bpk. Andreas" required />
+            </label>
+            <label className="block">
+              <span className="form-label">No. WhatsApp penanggung jawab</span>
+              <input name="pic_phone" className="form-input" placeholder="+6281234567890" />
+            </label>
+            <label className="block">
+              <span className="form-label">Status</span>
+              <select name="status" className="form-select" defaultValue="aktif">
+                <option value="aktif">Aktif — dipakai sehari-hari</option>
+                <option value="review">Sedang ditinjau</option>
+                <option value="nonaktif">Nonaktif — tidak dipakai lagi</option>
+              </select>
+            </label>
+            <label className="block md:col-span-2">
+              <span className="form-label">Catatan (boleh dikosongkan)</span>
+              <textarea name="notes" className="form-textarea" rows={2} />
+            </label>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Link href="/cabang" className="btn btn-outline">Batal</Link>
+            <LoadingButton variant="primary" loadingText="Menyimpan...">Simpan & lanjut tambah rekening</LoadingButton>
+          </div>
+        </form>
+      )}
+
+      {/* Ringkasan singkat */}
+      <p className="mb-3 text-sm text-neutral-500">
+        {q ? <>Hasil pencarian &ldquo;{q}&rdquo;: </> : null}
+        <b className="text-neutral-800">{branches.length}</b> cabang · <b className="text-neutral-800">{aktif}</b> aktif ·{" "}
+        <b className="text-neutral-800">{totalRek}</b> rekening
+        {q && (
+          <Link href="/cabang" className="ml-2 font-medium text-brand-600 hover:underline">Hapus pencarian</Link>
+        )}
+      </p>
+
+      {branches.length === 0 ? (
+        <div className="card py-12 text-center text-sm text-neutral-500">
+          {q ? "Tidak ada cabang yang cocok." : "Belum ada cabang."}{" "}
+          <Link href="/cabang?show=form" className="font-medium text-brand-600 hover:underline">Tambah cabang</Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {branches.map((b) => {
+            const st = STATUS_LABEL[b.status] ?? STATUS_LABEL.aktif;
+            return (
+              <Link
+                key={b.id}
+                href={`/cabang/${b.id}`}
+                className={`group card flex flex-col gap-3 transition hover:border-brand-300 hover:shadow-md ${b.status === "nonaktif" ? "opacity-70" : ""}`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-base font-semibold text-neutral-900 group-hover:text-brand-700">{b.name}</span>
+                      <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] text-neutral-500">{b.code}</span>
+                    </div>
+                    <div className="mt-1 flex items-center gap-1.5 text-sm text-neutral-500">
+                      <User className="h-3.5 w-3.5" /> {b.pic_name}
+                    </div>
+                  </div>
+                  <span className={`chip shrink-0 ${st.cls}`}>{st.text}</span>
+                </div>
+
+                <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                  <span className="inline-flex items-center gap-1.5 text-neutral-700">
+                    <Landmark className="h-4 w-4 text-neutral-400" /> {b.account_count} rekening
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-neutral-900">
+                    <Wallet className="h-4 w-4 text-neutral-400" />
+                    {b.saldo_summary.length === 0 ? <span className="font-normal text-neutral-400">—</span> : b.saldo_summary.map((s) => formatMoney(s.total, s.currency)).join(" · ")}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-2 text-xs text-neutral-500">
+                  <span>{sejak(b.last_upload_at)}</span>
+                  <span className="flex items-center gap-2">
+                    {b.account_count === 0 && <span className="chip chip-amber">Belum ada rekening</span>}
+                    {b.code_not_set && (
+                      <span className="chip chip-amber inline-flex items-center gap-1"><KeyRound className="h-3 w-3" /> Kode akses belum diatur</span>
+                    )}
+                    <span className="inline-flex items-center font-medium text-brand-600">
+                      Atur <ChevronRight className="h-4 w-4" />
+                    </span>
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

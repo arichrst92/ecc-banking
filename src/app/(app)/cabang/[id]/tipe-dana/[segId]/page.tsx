@@ -1,222 +1,105 @@
 import Link from "next/link";
-import { LoadingButton } from "@/components/loading-button";
 import { notFound, redirect } from "next/navigation";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { LoadingButton } from "@/components/loading-button";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
-import { query, queryOne } from "@/lib/db";
+import { queryOne } from "@/lib/db";
 import type { Branch, Segment, SubSegment } from "@/lib/types";
-import {
-  createSubSegmentAction,
-  updateSubSegmentAction,
-  deleteSubSegmentAction,
-} from "./actions";
+import { createSubSegmentAction, updateSubSegmentAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-type SubRow = SubSegment & { account_count: number };
-
-export default async function TipeDanaDetailPage({
+/**
+ * Form tambah / ubah sub-kelompok (Sub Tipe Dana). Daftarnya sendiri tampil di
+ * halaman cabang (/cabang/[id]) — halaman ini hanya untuk mengisi form.
+ */
+export default async function SubKelompokFormPage({
   params,
   searchParams,
 }: {
   params: { id: string; segId: string };
-  searchParams: { show?: string; edit?: string; err?: string; msg?: string };
+  searchParams: { show?: string; edit?: string; err?: string };
 }) {
   const session = getSession()!;
   if (session.role !== "global") redirect("/dashboard");
 
   const branchId = Number(params.id);
   const segmentId = Number(params.segId);
-  if (isNaN(branchId) || isNaN(segmentId)) notFound();
+  if (!Number.isInteger(branchId) || !Number.isInteger(segmentId)) notFound();
+
+  const back = `/cabang/${branchId}#seg-${segmentId}`;
+  if (searchParams.show !== "form" && !searchParams.edit) redirect(back);
 
   const branch = await queryOne<Branch>(`SELECT * FROM branches WHERE id = $1`, [branchId]);
   if (!branch) notFound();
-
-  const segment = await queryOne<Segment>(
-    `SELECT * FROM segments WHERE id = $1 AND branch_id = $2`,
-    [segmentId, branchId]
-  );
+  const segment = await queryOne<Segment>(`SELECT * FROM segments WHERE id = $1 AND branch_id = $2`, [segmentId, branchId]);
   if (!segment) notFound();
 
-  const subs = await query<SubRow>(
-    `SELECT ss.*,
-            COALESCE((SELECT COUNT(*)::INT FROM accounts a WHERE a.sub_segment_id = ss.id), 0) AS account_count
-       FROM sub_segments ss
-      WHERE ss.segment_id = $1
-      ORDER BY ss.display_order, ss.name`,
-    [segmentId]
-  );
-
-  const showForm = searchParams.show === "form" || !!searchParams.edit;
   const editing = searchParams.edit
-    ? subs.find((s) => s.id === Number(searchParams.edit))
+    ? await queryOne<SubSegment>(`SELECT * FROM sub_segments WHERE id = $1 AND segment_id = $2`, [Number(searchParams.edit), segmentId])
     : null;
-  const isEdit = !!editing;
+  if (searchParams.edit && !editing) notFound();
 
   return (
-    <>
-      <div className="mb-4 text-[12px] text-ink-3">
-        <Link href="/cabang" className="hover:text-navy">Cabang</Link>
-        <span className="mx-1">›</span>
-        <Link href={`/cabang/${branchId}`} className="hover:text-navy">{branch.name}</Link>
-        <span className="mx-1">›</span>
-        <span className="text-navy font-medium">{segment.name}</span>
-      </div>
+    <div className="mx-auto max-w-2xl">
+      <Link href={back} className="mb-4 inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-brand-600">
+        <ArrowLeft className="h-4 w-4" /> Kembali ke {branch.name}
+      </Link>
 
       <Topbar
-        title={`Sub Tipe Dana — ${segment.name}`}
+        title={editing ? "Ubah sub-kelompok" : "Tambah sub-kelompok"}
         role={session.role}
-        subtitle={`Cabang ${branch.name}${segment.code ? ` · Kode ${segment.code}` : ""}`}
+        subtitle={`${branch.name} › ${segment.name}`}
       />
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
-          <p className="text-[12px] text-bad-2">{searchParams.err}</p>
-        </div>
-      )}
-      {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
-          <p className="text-[12px] text-good">{searchParams.msg}</p>
+        <div className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {searchParams.err}
         </div>
       )}
 
-      {!showForm && (
-        <div className="mb-4 flex justify-end">
-          <Link href={`/cabang/${branchId}/tipe-dana/${segmentId}?show=form`} className="btn btn-gold">
-            + Tambah Sub Tipe Dana
-          </Link>
-        </div>
-      )}
-
-      {showForm && (
-        <div className="card mb-4">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-[14px]">
-              {isEdit ? `Edit Sub Tipe Dana — ${editing!.name}` : "Tambah Sub Tipe Dana Baru"}
-            </h2>
-            <Link href={`/cabang/${branchId}/tipe-dana/${segmentId}`} className="btn btn-outline btn-sm">Batal</Link>
-          </div>
-
-          <form
-            action={
-              isEdit
-                ? updateSubSegmentAction.bind(null, branchId, segmentId, editing!.id)
-                : createSubSegmentAction.bind(null, branchId, segmentId)
-            }
-            className="grid grid-cols-1 md:grid-cols-2 gap-3"
-          >
-            <div className="md:col-span-2">
-              <label className="form-label">Nama Sub Tipe Dana</label>
-              <input
-                name="name"
-                className="form-input"
-                defaultValue={editing?.name ?? ""}
-                placeholder={`Mis. ${segment.name} - Listrik & Air`}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="form-label">Kode (opsional)</label>
-              <input
-                name="code"
-                className="form-input uppercase"
-                defaultValue={editing?.code ?? ""}
-                maxLength={16}
-              />
-            </div>
-
-            <div>
-              <label className="form-label">Status</label>
+      <form
+        action={editing ? updateSubSegmentAction.bind(null, branchId, segmentId, editing.id) : createSubSegmentAction.bind(null, branchId, segmentId)}
+        className="card space-y-4"
+      >
+        <p className="text-sm text-neutral-500">
+          Sub-kelompok membagi Tipe Dana <b className="text-neutral-800">{segment.name}</b> menjadi bagian lebih kecil,
+          mis. &ldquo;Kas Kecil&rdquo; atau &ldquo;Rekening Persembahan&rdquo;. Kalau tidak perlu, cukup pakai yang sudah ada.
+        </p>
+        <label className="block">
+          <span className="form-label">Nama sub-kelompok</span>
+          <input name="name" className="form-input" defaultValue={editing?.name ?? ""} placeholder="Mis. Kas Kecil" required autoFocus />
+        </label>
+        <details className="rounded-lg border border-neutral-200 px-3 py-2">
+          <summary className="cursor-pointer text-sm font-medium text-neutral-600">Pengaturan lanjutan (boleh dilewati)</summary>
+          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <label className="block">
+              <span className="form-label">Kode singkat</span>
+              <input name="code" className="form-input uppercase" defaultValue={editing?.code ?? ""} maxLength={16} />
+            </label>
+            <label className="block">
+              <span className="form-label">Status</span>
               <select name="status" className="form-select" defaultValue={editing?.status ?? "aktif"}>
                 <option value="aktif">Aktif</option>
-                <option value="nonaktif">Non-aktif</option>
+                <option value="nonaktif">Nonaktif</option>
               </select>
-            </div>
-
-            <div>
-              <label className="form-label">Urutan Tampil</label>
-              <input
-                name="display_order"
-                type="number"
-                className="form-input"
-                min={0}
-                max={9999}
-                defaultValue={editing?.display_order ?? 0}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="form-label">Catatan</label>
-              <textarea
-                name="notes"
-                className="form-textarea"
-                rows={2}
-                defaultValue={editing?.notes ?? ""}
-              />
-            </div>
-
-            <div className="md:col-span-2 flex justify-end gap-2 pt-2">
-              <Link href={`/cabang/${branchId}/tipe-dana/${segmentId}`} className="btn btn-outline">Batal</Link>
-              <button type="submit" className="btn btn-primary">
-                {isEdit ? "Simpan Perubahan" : "Tambah"}
-              </button>
-            </div>
-          </form>
+            </label>
+            <label className="block">
+              <span className="form-label">Urutan tampil</span>
+              <input name="display_order" type="number" min={0} max={9999} className="form-input" defaultValue={editing?.display_order ?? 0} />
+            </label>
+            <label className="block md:col-span-3">
+              <span className="form-label">Catatan</span>
+              <textarea name="notes" className="form-textarea" rows={2} defaultValue={editing?.notes ?? ""} />
+            </label>
+          </div>
+        </details>
+        <div className="flex justify-end gap-2">
+          <Link href={back} className="btn btn-outline">Batal</Link>
+          <LoadingButton variant="primary" loadingText="Menyimpan...">{editing ? "Simpan" : "Tambah"}</LoadingButton>
         </div>
-      )}
-
-      {subs.length === 0 ? (
-        <div className="card text-center py-8">
-          <p className="text-[12px] text-ink-3">
-            Belum ada Sub Tipe Dana. Klik <strong>+ Tambah Sub Tipe Dana</strong> untuk mulai.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {subs.map((s) => (
-            <div key={s.id} className="card">
-              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-navy text-[14px]">{s.name}</span>
-                    {s.code && <span className="chip chip-navy">{s.code}</span>}
-                    <span className={`chip ${s.status === "aktif" ? "chip-green" : "chip-gray"}`}>
-                      {s.status}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 text-[12px] text-ink-2">
-                    <strong>{s.account_count}</strong> Rekening
-                  </div>
-                  {s.notes && (
-                    <p className="text-[11px] text-ink-3 italic mt-1">{s.notes}</p>
-                  )}
-                </div>
-                <div className="flex gap-1.5 shrink-0">
-                  <Link
-                    href={`/cabang/${branchId}/tipe-dana/${segmentId}/sub/${s.id}`}
-                    className="btn btn-outline btn-sm"
-                  >
-                    Kelola Rekening
-                  </Link>
-                  <Link
-                    href={`/cabang/${branchId}/tipe-dana/${segmentId}?edit=${s.id}`}
-                    className="btn btn-outline btn-sm"
-                  >
-                    Edit
-                  </Link>
-                  <form
-                    action={deleteSubSegmentAction.bind(null, branchId, segmentId, s.id)}
-                    className="inline"
-                  >
-                    <LoadingButton variant="danger" size="sm" loadingText="Menghapus..." confirm={`Hapus Sub Tipe Dana "${s.name}"?`}>Hapus</LoadingButton>
-                  </form>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
+      </form>
+    </div>
   );
 }
