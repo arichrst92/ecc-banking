@@ -152,7 +152,7 @@ export async function GET(request: NextRequest) {
     const rowH = 14;
     const yy = doc.y;
     if (o.fill) doc.rect(M, yy - 1, usableW, rowH).fill(o.fill);
-    doc.font(o.bold ? "Helvetica-Bold" : "Helvetica").fontSize(8).fillColor("#1a1a1a");
+    doc.font(o.bold ? "Helvetica-Bold" : "Helvetica").fontSize(8).fillColor("#171717");
     let x = M;
     for (let i = 0; i < colW.length; i++) {
       let t = vals[i] ?? "";
@@ -164,7 +164,7 @@ export async function GET(request: NextRequest) {
     doc.y = yy + rowH;
   }
   function table(colW: number[], align: ("left" | "right")[], headers: string[], rows: string[][]) {
-    const header = () => drawTableRow(colW, align, headers, { bold: true, fill: "#f1f0eb" });
+    const header = () => drawTableRow(colW, align, headers, { bold: true, fill: "#f5f5f5" });
     ensure(28); header();
     for (const r of rows) { if (doc.y + 14 > bottomLimit) { doc.addPage(); header(); } drawTableRow(colW, align, r); }
   }
@@ -176,13 +176,13 @@ export async function GET(request: NextRequest) {
     const max = Math.max(...top.map((c) => c.in + c.out));
     const labelW = 150, valW = 95, barMax = usableW - labelW - valW - 8, barH = 11, gap = 6;
     ensure(top.length * (barH + gap) + 34);
-    doc.font("Helvetica-Bold").fontSize(9).fillColor("#1a1a1a").text("Grafik — Kategori Terbesar", M, doc.y + 2);
+    doc.font("Helvetica-Bold").fontSize(9).fillColor("#171717").text("Grafik — Kategori Terbesar", M, doc.y + 2);
     doc.moveDown(0.25);
     for (const c of top) {
       const y = doc.y;
       let name = c.name;
       const lw = labelW - 4;
-      doc.font("Helvetica").fontSize(7.5).fillColor("#1a1a1a");
+      doc.font("Helvetica").fontSize(7.5).fillColor("#171717");
       if (doc.widthOfString(name) > lw) { while (name.length > 1 && doc.widthOfString(name + "…") > lw) name = name.slice(0, -1); name += "…"; }
       doc.text(name, M, y + 1, { width: lw, lineBreak: false });
       const total = c.in + c.out;
@@ -190,27 +190,27 @@ export async function GET(request: NextRequest) {
       const inW = total > 0 ? (c.in / total) * fullW : 0;
       const outW = fullW - inW;
       const bx = M + labelW;
-      if (inW > 0) doc.rect(bx, y, inW, barH).fill("#2e7d6e");
-      if (outW > 0) doc.rect(bx + inW, y, outW, barH).fill("#c0392b");
-      doc.font("Helvetica").fontSize(7).fillColor("#4a4a4a").text(nf.format(total), bx + fullW + 4, y + 2, { width: valW, lineBreak: false });
+      if (inW > 0) doc.rect(bx, y, inW, barH).fill("#16a34a");
+      if (outW > 0) doc.rect(bx + inW, y, outW, barH).fill("#dc2626");
+      doc.font("Helvetica").fontSize(7).fillColor("#525252").text(nf.format(total), bx + fullW + 4, y + 2, { width: valW, lineBreak: false });
       doc.y = y + barH + gap;
     }
     // Legend
     const ly = doc.y;
-    doc.rect(M, ly + 1, 7, 7).fill("#2e7d6e");
-    doc.fillColor("#4a4a4a").font("Helvetica").fontSize(7).text("Masuk (Income)", M + 11, ly, { lineBreak: false });
-    doc.rect(M + 95, ly + 1, 7, 7).fill("#c0392b");
-    doc.fillColor("#4a4a4a").text("Keluar (Expense)", M + 106, ly, { lineBreak: false });
+    doc.rect(M, ly + 1, 7, 7).fill("#16a34a");
+    doc.fillColor("#525252").font("Helvetica").fontSize(7).text("Masuk (Income)", M + 11, ly, { lineBreak: false });
+    doc.rect(M + 95, ly + 1, 7, 7).fill("#dc2626");
+    doc.fillColor("#525252").text("Keluar (Expense)", M + 106, ly, { lineBreak: false });
     doc.y = ly + 14;
-    doc.fillColor("#1a1a1a");
+    doc.fillColor("#171717");
   }
 
   // Header dokumen
-  doc.font("Helvetica-Bold").fontSize(15).fillColor("#1a1a1a").text("ECC Global Finance", M, M);
-  doc.font("Helvetica").fontSize(10).fillColor("#4a4a4a").text("Laporan Keuangan", M, doc.y + 1);
-  doc.fontSize(8).fillColor("#8a8a8a").text(`Dicetak: ${nowLabel()}`, M, doc.y + 2);
+  doc.font("Helvetica-Bold").fontSize(15).fillColor("#171717").text("ECC Global Finance", M, M);
+  doc.font("Helvetica").fontSize(10).fillColor("#525252").text("Laporan Keuangan", M, doc.y + 1);
+  doc.fontSize(8).fillColor("#737373").text(`Dicetak: ${nowLabel()}`, M, doc.y + 2);
   doc.moveDown(0.5);
-  doc.font("Helvetica").fontSize(9).fillColor("#1a1a1a");
+  doc.font("Helvetica").fontSize(9).fillColor("#171717");
   const ctx = [
     `Periode: ${fmtDate(period.from)} — ${fmtDate(period.to)}`,
     `Cabang: ${branchName}`,
@@ -223,15 +223,15 @@ export async function GET(request: NextRequest) {
   doc.moveDown(0.6);
 
   if (blocks.length === 0) {
-    doc.font("Helvetica-Oblique").fontSize(10).fillColor("#8a8a8a").text("Tidak ada transaksi pada periode & filter ini.", M, doc.y + 4);
+    doc.font("Helvetica-Oblique").fontSize(10).fillColor("#737373").text("Tidak ada transaksi pada periode & filter ini.", M, doc.y + 4);
   }
 
   for (const blk of blocks) {
     const nf = nfFor(blk.currency);
     const net = blk.totIn - blk.totOut;
     ensure(40);
-    doc.font("Helvetica-Bold").fontSize(11).fillColor("#1a1a1a").text(`Mata Uang: ${blk.currency}`, M, doc.y + 4);
-    doc.font("Helvetica").fontSize(9).fillColor("#4a4a4a");
+    doc.font("Helvetica-Bold").fontSize(11).fillColor("#171717").text(`Mata Uang: ${blk.currency}`, M, doc.y + 4);
+    doc.font("Helvetica").fontSize(9).fillColor("#525252");
     doc.text(`Masuk: ${nf.format(blk.totIn)}    Keluar: ${nf.format(blk.totOut)}    Net: ${nf.format(net)}    Transaksi: ${blk.count}`, M, doc.y + 2);
     doc.moveDown(0.5);
 
@@ -240,7 +240,7 @@ export async function GET(request: NextRequest) {
     doc.moveDown(0.4);
 
     // Per kategori
-    doc.font("Helvetica-Bold").fontSize(9).fillColor("#1a1a1a").text("Per Kategori", M, doc.y + 2);
+    doc.font("Helvetica-Bold").fontSize(9).fillColor("#171717").text("Per Kategori", M, doc.y + 2);
     doc.moveDown(0.1);
     const catColW = [191, 100, 100, 90, usableW - 481];
     table(
@@ -254,7 +254,7 @@ export async function GET(request: NextRequest) {
     // Per Tipe Dana
     if (blk.segs.length > 0) {
       ensure(30);
-      doc.font("Helvetica-Bold").fontSize(9).fillColor("#1a1a1a").text("Per Tipe Dana (Cabang)", M, doc.y + 2);
+      doc.font("Helvetica-Bold").fontSize(9).fillColor("#171717").text("Per Tipe Dana (Cabang)", M, doc.y + 2);
       doc.moveDown(0.1);
       const segColW = [110, 110, 85, 85, 90, usableW - 480];
       table(
@@ -275,11 +275,11 @@ export async function GET(request: NextRequest) {
     doc.switchToPage(range.start + i);
     doc.page.margins.bottom = 0; // cegah pdfkit nambah halaman kosong saat tulis footer
     const fy = pageH - 32;
-    doc.font("Helvetica").fontSize(7.5).fillColor("#8a8a8a").text("Powered by", M, fy, { lineBreak: false });
+    doc.font("Helvetica").fontSize(7.5).fillColor("#737373").text("Powered by", M, fy, { lineBreak: false });
     const tw = doc.widthOfString("Powered by");
-    if (logo) { try { doc.image(logo, M + tw + 6, fy - 2, { height: 11 }); } catch { doc.font("Helvetica-Bold").fillColor("#4a4a4a").text("IDEA", M + tw + 6, fy, { lineBreak: false }); } }
-    else { doc.font("Helvetica-Bold").fillColor("#4a4a4a").text("IDEA", M + tw + 6, fy, { lineBreak: false }); }
-    doc.font("Helvetica").fontSize(7.5).fillColor("#8a8a8a").text(`Halaman ${i + 1} dari ${range.count}`, pageW - M - 120, fy, { width: 120, align: "right", lineBreak: false });
+    if (logo) { try { doc.image(logo, M + tw + 6, fy - 2, { height: 11 }); } catch { doc.font("Helvetica-Bold").fillColor("#525252").text("IDEA", M + tw + 6, fy, { lineBreak: false }); } }
+    else { doc.font("Helvetica-Bold").fillColor("#525252").text("IDEA", M + tw + 6, fy, { lineBreak: false }); }
+    doc.font("Helvetica").fontSize(7.5).fillColor("#737373").text(`Halaman ${i + 1} dari ${range.count}`, pageW - M - 120, fy, { width: 120, align: "right", lineBreak: false });
   }
 
   doc.end();

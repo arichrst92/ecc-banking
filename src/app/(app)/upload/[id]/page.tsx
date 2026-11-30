@@ -198,7 +198,7 @@ export default async function UploadPreviewPage({
           ✅ Rekening Terdeteksi & Dicocokkan
         </div>
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#1a6b5a] text-white flex items-center justify-center text-lg shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center text-lg shrink-0">
             🏦
           </div>
           <div className="flex-1">

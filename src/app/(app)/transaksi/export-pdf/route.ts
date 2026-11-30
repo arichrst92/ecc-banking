@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
   function drawRow(vals: string[], o: { bold?: boolean; fill?: string } = {}) {
     const yy = doc.y;
     if (o.fill) doc.rect(M, yy - 1, usableW, rowH).fill(o.fill);
-    doc.font(o.bold ? "Helvetica-Bold" : "Helvetica").fontSize(7).fillColor("#1a1a1a");
+    doc.font(o.bold ? "Helvetica-Bold" : "Helvetica").fontSize(7).fillColor("#171717");
     let x = M;
     for (let i = 0; i < colW.length; i++) {
       let t = vals[i] ?? "";
@@ -77,24 +77,24 @@ export async function GET(request: NextRequest) {
     }
     doc.y = yy + rowH;
   }
-  const header = () => drawRow(["Tanggal", "Akun", "Keterangan", "Kategori", "Cur", "Debit", "Kredit", "Saldo"], { bold: true, fill: "#f1f0eb" });
+  const header = () => drawRow(["Tanggal", "Akun", "Keterangan", "Kategori", "Cur", "Debit", "Kredit", "Saldo"], { bold: true, fill: "#f5f5f5" });
 
   // Header dokumen
-  doc.font("Helvetica-Bold").fontSize(14).fillColor("#1a1a1a").text("ECC Global Finance — Daftar Transaksi", M, M);
+  doc.font("Helvetica-Bold").fontSize(14).fillColor("#171717").text("ECC Global Finance — Daftar Transaksi", M, M);
   const ctx: string[] = [];
   if (f.filterFrom || f.filterTo) ctx.push(`Periode: ${f.filterFrom ? fmtDate(f.filterFrom) : "…"} — ${f.filterTo ? fmtDate(f.filterTo) : "…"}`);
   if (f.filterQ) ctx.push(`Cari: "${f.filterQ}"`);
   if (f.filterDirection) ctx.push(`Arah: ${f.filterDirection === "in" ? "Masuk" : "Keluar"}`);
-  doc.font("Helvetica").fontSize(8.5).fillColor("#4a4a4a")
+  doc.font("Helvetica").fontSize(8.5).fillColor("#525252")
     .text([...ctx, `Diekspor: ${nowLabel()}`].join("   ·   "), M, doc.y + 2);
   doc.moveDown(0.3);
   for (const t of totals) {
     const nf = nfFor(t.currency);
-    doc.font("Helvetica-Bold").fontSize(8.5).fillColor("#1a1a1a")
+    doc.font("Helvetica-Bold").fontSize(8.5).fillColor("#171717")
       .text(`${t.currency}: ${t.n} transaksi · Debit ${nf.format(Number(t.debit))} · Kredit ${nf.format(Number(t.credit))} · Net ${nf.format(Number(t.credit) - Number(t.debit))}`, M, doc.y + 1);
   }
   if (truncated) {
-    doc.font("Helvetica-Oblique").fontSize(8).fillColor("#c0392b")
+    doc.font("Helvetica-Oblique").fontSize(8).fillColor("#dc2626")
       .text(`Ditampilkan ${MAX_ROWS} transaksi terbaru. Persempit filter untuk melihat sisanya.`, M, doc.y + 2);
   }
   doc.moveDown(0.6);
@@ -127,10 +127,10 @@ export async function GET(request: NextRequest) {
     doc.switchToPage(range.start + i);
     doc.page.margins.bottom = 0; // cegah halaman kosong saat tulis footer
     const fy = pageH - 30;
-    doc.font("Helvetica").fontSize(7.5).fillColor("#8a8a8a").text("Powered by", M, fy, { lineBreak: false });
+    doc.font("Helvetica").fontSize(7.5).fillColor("#737373").text("Powered by", M, fy, { lineBreak: false });
     const tw = doc.widthOfString("Powered by");
     if (logo) { try { doc.image(logo, M + tw + 6, fy - 2, { height: 11 }); } catch { /* abaikan */ } }
-    doc.font("Helvetica").fontSize(7.5).fillColor("#8a8a8a")
+    doc.font("Helvetica").fontSize(7.5).fillColor("#737373")
       .text(`Halaman ${i + 1} dari ${range.count}`, pageW - M - 120, fy, { width: 120, align: "right", lineBreak: false });
   }
 

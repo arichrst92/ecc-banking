@@ -248,8 +248,8 @@ function GroupRows({
   const subTotal = sub.reduce((s, x) => s + x, 0);
   return (
     <>
-      <tr className="fm-grp bg-navy/5 border-y border-ink/10">
-        <td className="py-1.5 px-2 text-[11px] font-bold text-navy uppercase" colSpan={15}>
+      <tr className="fm-grp bg-brand-50 border-y border-brand-100">
+        <td className="py-1.5 px-2 text-[11px] font-bold text-brand-700 uppercase" colSpan={15}>
           {blk.name}
         </td>
       </tr>
@@ -309,8 +309,8 @@ function CompareTable({
       <tbody>
         {blocks.map((blk) => (
           <Fragment key={blk.key}>
-            <tr className="fm-grp bg-navy/5 border-y border-ink/10">
-              <td className="py-1.5 px-2 text-[11px] font-bold text-navy uppercase" colSpan={6}>{blk.name}</td>
+            <tr className="fm-grp bg-brand-50 border-y border-brand-100">
+              <td className="py-1.5 px-2 text-[11px] font-bold text-brand-700 uppercase" colSpan={6}>{blk.name}</td>
             </tr>
             {blk.cats.map((c) => {
               const a = sum(actual.get(c.id));

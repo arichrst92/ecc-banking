@@ -19,9 +19,9 @@ function slug(s: string) {
   return s.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "data";
 }
 
-const CREAM = "FFF1F0EB";
-const NAVY_LT = "FFEAEAF0";
-const SUB_LT = "FFF6F5F0";
+const CREAM = "FFF5F5F5";
+const NAVY_LT = "FFFFF7ED";
+const SUB_LT = "FFFAFAFA";
 
 export async function GET(request: NextRequest) {
   const session = await getActiveSession();
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
   ws.mergeCells(title.number, 1, title.number, totalCols);
   ws.addRow([`Cabang: ${branchLabel}`]).font = { bold: true };
   ws.addRow([`Mata Uang: ${displayCurrency}`, `Tampilan: ${VIEW_LABEL[view]}`]);
-  ws.addRow([`Diekspor: ${nowLabel()}`]).font = { italic: true, color: { argb: "FF8A8A8A" }, size: 9 };
+  ws.addRow([`Diekspor: ${nowLabel()}`]).font = { italic: true, color: { argb: "FF737373" }, size: 9 };
   ws.addRow([]);
 
   const summary = ws.addRow(["Total Revenue", round(revTotal), "Total Expenses", round(expTotal), "Surplus/(Defisit)", round(netTotal)]);
@@ -96,7 +96,7 @@ export async function GET(request: NextRequest) {
   summary.getCell(4).numFmt = numFmt;
   summary.getCell(6).numFmt = numFmt;
   if (missingRates.length > 0) {
-    ws.addRow([`⚠ Kurs ${missingRates.join(", ")} belum diisi — nilai dalam mata uang tersebut tidak dihitung.`]).font = { italic: true, color: { argb: "FFC0392B" } };
+    ws.addRow([`⚠ Kurs ${missingRates.join(", ")} belum diisi — nilai dalam mata uang tersebut tidak dihitung.`]).font = { italic: true, color: { argb: "FFDC2626" } };
   }
   ws.addRow([]);
 
@@ -115,7 +115,7 @@ export async function GET(request: NextRequest) {
   });
 
   const styleGroup = (r: ExcelJS.Row) => {
-    r.font = { bold: true, color: { argb: "FF1A1A1A" } };
+    r.font = { bold: true, color: { argb: "FF171717" } };
     for (let i = 1; i <= totalCols; i++) {
       r.getCell(i).fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY_LT } };
     }

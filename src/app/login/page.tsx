@@ -14,74 +14,67 @@ export default async function LoginPage({
     `SELECT id, name, code, status FROM branches WHERE status = 'aktif' ORDER BY name`
   );
 
+  const fieldCls =
+    "w-full px-3 py-2.5 rounded-lg border border-neutral-300 bg-white text-sm text-neutral-900 outline-none transition focus:ring-2 focus:ring-brand-500 focus:border-transparent";
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-black via-brand-black2 to-[#3a1a05] px-4 relative overflow-hidden">
-      <div className="absolute -top-[20%] -right-[10%] w-[600px] h-[600px] rounded-full bg-brand-orange/15 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-[15%] -left-[5%] w-[400px] h-[400px] rounded-full bg-brand-yellow/10 blur-3xl pointer-events-none" />
-
-      <div className="relative z-10 w-full max-w-md bg-white/5 backdrop-blur-xl border border-brand-orange/30 rounded-3xl p-10 text-center">
-        <div className="w-28 h-28 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 p-3 shadow-2xl ring-2 ring-brand-orange/20">
+    <div className="min-h-screen flex items-center justify-center fabric-login px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/logo-ecc.webp" alt="ECC Global Finance" className="max-w-full max-h-full object-contain" />
+          <img src="/images/logo-ecc-church.webp" alt="ECC Church" className="mx-auto h-28 w-auto" />
+          <h1 className="text-2xl font-bold mt-4 text-neutral-900">ECC Global Finance</h1>
+          <p className="text-neutral-500 text-sm mt-1">Sistem Rekap Keuangan</p>
         </div>
-        <p className="font-serif text-[10px] font-light tracking-[0.25em] uppercase text-brand-yellow mb-1">ECC Global Finance</p>
-        <h1 className="font-serif text-2xl text-white mb-1.5">Sistem Rekap Keuangan</h1>
-        <p className="text-[13px] text-white/50 mb-8">Masukkan kode akses untuk melanjutkan</p>
 
-        <form action={loginAction} className="space-y-3.5 text-left">
-          <div>
-            <label className="block text-[11px] font-medium text-white/55 uppercase tracking-wider mb-1.5">Masuk Sebagai</label>
-            <select
-              name="scope"
-              defaultValue="global"
-              className="w-full px-4 py-3 bg-white/[0.07] border border-white/10 rounded-xl text-white text-[15px] outline-none focus:border-brand-orange transition-colors"
-              id="auth-scope"
-            >
-              <option value="global">Global Administrator</option>
-              <option value="branch">Cabang / Jemaat</option>
-            </select>
-          </div>
+        <div className="bg-white rounded-2xl shadow-lg border border-neutral-200 p-6 sm:p-8">
+          <h2 className="text-lg font-semibold mb-1 text-neutral-900">Masuk ke Sistem</h2>
+          <p className="text-sm text-neutral-500 mb-5">Masukkan kode akses 8 digit untuk melanjutkan.</p>
 
-          <div id="branch-wrap" className="hidden">
-            <label className="block text-[11px] font-medium text-white/55 uppercase tracking-wider mb-1.5">Pilih Cabang</label>
-            <select
-              name="branch_id"
-              className="w-full px-4 py-3 bg-white/[0.07] border border-white/10 rounded-xl text-white text-[15px] outline-none focus:border-brand-orange transition-colors"
-              defaultValue=""
-            >
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </select>
-          </div>
+          <form action={loginAction} className="space-y-4">
+            <label className="block">
+              <span className="text-sm font-medium text-neutral-700">Masuk sebagai</span>
+              <select name="scope" defaultValue="global" className={`mt-1 ${fieldCls}`} id="auth-scope">
+                <option value="global">Global Administrator</option>
+                <option value="branch">Cabang / Jemaat</option>
+              </select>
+            </label>
 
-          <div>
-            <label className="block text-[11px] font-medium text-white/55 uppercase tracking-wider mb-1.5">Kode Akses (8 Digit)</label>
-            <input
-              name="code"
-              type="password"
-              inputMode="numeric"
-              maxLength={8}
-              pattern="\d{8}"
-              placeholder="••••••••"
-              required
-              className="w-full px-4 py-3 bg-white/[0.07] border border-white/10 rounded-xl text-white text-[15px] outline-none focus:border-brand-orange focus:bg-white/[0.1] tracking-[0.3em] text-center transition-all"
-            />
-          </div>
+            <label id="branch-wrap" className="hidden">
+              <span className="text-sm font-medium text-neutral-700">Pilih cabang</span>
+              <select name="branch_id" className={`mt-1 ${fieldCls}`} defaultValue="">
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </select>
+            </label>
 
-          {searchParams.err && (
-            <p className="text-bad-2 text-[12px] text-center">{searchParams.err}</p>
-          )}
+            <label className="block">
+              <span className="text-sm font-medium text-neutral-700">Kode akses</span>
+              <input
+                name="code"
+                type="password"
+                inputMode="numeric"
+                maxLength={8}
+                pattern="\d{8}"
+                placeholder="••••••••"
+                required
+                className={`mt-1 ${fieldCls} text-center font-mono text-lg tracking-[0.4em]`}
+              />
+            </label>
 
-          <LoginSubmitButton />
-        </form>
+            {searchParams.err && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{searchParams.err}</div>
+            )}
 
-        <div className="mt-7 pt-5 border-t border-white/10 flex items-center justify-center gap-2.5 flex-wrap">
-          <span className="text-[10px] uppercase tracking-[0.15em] text-white/50">Powered by</span>
-          <span className="inline-flex items-center bg-white rounded-md px-2 py-1 shadow-sm">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/logo-idea.webp" alt="IDEA" className="h-3.5 w-auto" />
-          </span>
+            <LoginSubmitButton />
+          </form>
+        </div>
+
+        <div className="mt-8 flex items-center justify-center gap-2 opacity-70">
+          <span className="text-xs text-neutral-500">Powered by</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/logo-idea.webp" alt="IDEA" className="h-4 w-auto" />
         </div>
       </div>
 

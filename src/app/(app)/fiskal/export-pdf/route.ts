@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
   function drawRow(vals: string[], o: { bold?: boolean; fill?: string; color?: string } = {}, y?: number) {
     const yy = y ?? doc.y;
     if (o.fill) doc.rect(M, yy - 1, usableW, rowH).fill(o.fill);
-    doc.font(o.bold ? "Helvetica-Bold" : "Helvetica").fontSize(6.5).fillColor(o.color ?? "#1a1a1a");
+    doc.font(o.bold ? "Helvetica-Bold" : "Helvetica").fontSize(6.5).fillColor(o.color ?? "#171717");
     for (let i = 0; i < cols.length; i++) {
       let t = vals[i] ?? "";
       const w = cols[i].w - PAD * 2;
@@ -108,8 +108,8 @@ export async function GET(request: NextRequest) {
     : ["Account", "Account Description", ...MONTHS, "Total"];
 
   function drawHeader() {
-    drawRow(header, { bold: true, fill: "#f1f0eb", color: "#1a1a1a" });
-    doc.moveTo(M, doc.y - 1).lineTo(M + usableW, doc.y - 1).lineWidth(0.5).strokeColor("#bbbbbb").stroke();
+    drawRow(header, { bold: true, fill: "#f5f5f5", color: "#171717" });
+    doc.moveTo(M, doc.y - 1).lineTo(M + usableW, doc.y - 1).lineWidth(0.5).strokeColor("#d4d4d4").stroke();
   }
   function ensureSpace() {
     if (doc.y + rowH > bottomLimit) {
@@ -119,23 +119,23 @@ export async function GET(request: NextRequest) {
   }
 
   // ── Header dokumen ──
-  doc.font("Helvetica-Bold").fontSize(14).fillColor("#1a1a1a").text(`ECC — Laporan Fiskal ${year}`, M, M);
-  doc.font("Helvetica").fontSize(9).fillColor("#4a4a4a")
+  doc.font("Helvetica-Bold").fontSize(14).fillColor("#171717").text(`ECC — Laporan Fiskal ${year}`, M, M);
+  doc.font("Helvetica").fontSize(9).fillColor("#525252")
     .text(`${branchLabel}  ·  ${displayCurrency}  ·  ${VIEW_LABEL[view]}`, M, doc.y + 2);
-  doc.fontSize(7.5).fillColor("#8a8a8a").text(`Diekspor: ${nowLabel()}`, M, doc.y + 1);
+  doc.fontSize(7.5).fillColor("#737373").text(`Diekspor: ${nowLabel()}`, M, doc.y + 1);
 
   // Ringkasan
   doc.moveDown(0.4);
-  doc.font("Helvetica-Bold").fontSize(8.5).fillColor("#1a1a1a");
+  doc.font("Helvetica-Bold").fontSize(8.5).fillColor("#171717");
   const sy = doc.y;
-  doc.fillColor("#2e7d6e").text(`Total Revenue: ${displayCurrency} ${num(revTotal)}`, M, sy, { continued: false });
-  doc.fillColor("#c0392b").text(`Total Expenses: ${displayCurrency} ${num(expTotal)}`, M + 240, sy);
-  doc.fillColor(netTotal >= 0 ? "#2e7d6e" : "#c0392b").text(`${netTotal >= 0 ? "Surplus" : "Defisit"}: ${displayCurrency} ${num(netTotal)}`, M + 490, sy);
-  doc.fillColor("#1a1a1a");
+  doc.fillColor("#16a34a").text(`Total Revenue: ${displayCurrency} ${num(revTotal)}`, M, sy, { continued: false });
+  doc.fillColor("#dc2626").text(`Total Expenses: ${displayCurrency} ${num(expTotal)}`, M + 240, sy);
+  doc.fillColor(netTotal >= 0 ? "#16a34a" : "#dc2626").text(`${netTotal >= 0 ? "Surplus" : "Defisit"}: ${displayCurrency} ${num(netTotal)}`, M + 490, sy);
+  doc.fillColor("#171717");
   if (missingRates.length > 0) {
-    doc.font("Helvetica-Oblique").fontSize(7.5).fillColor("#c0392b")
+    doc.font("Helvetica-Oblique").fontSize(7.5).fillColor("#dc2626")
       .text(`Kurs ${missingRates.join(", ")} belum diisi — nilai dalam mata uang tersebut tidak dihitung.`, M, doc.y + 4);
-    doc.fillColor("#1a1a1a");
+    doc.fillColor("#171717");
   }
   doc.moveDown(0.6);
 
@@ -145,7 +145,7 @@ export async function GET(request: NextRequest) {
   if (isCompare) {
     for (const blk of blocks) {
       ensureSpace();
-      drawRow([blk.name.toUpperCase(), "", "", "", "", ""], { bold: true, fill: "#eaeaf0", color: "#1a1a1a" });
+      drawRow([blk.name.toUpperCase(), "", "", "", "", ""], { bold: true, fill: "#fff7ed", color: "#171717" });
       for (const c of blk.cats) {
         ensureSpace();
         const a = sum(actual.get(c.id));
@@ -158,7 +158,7 @@ export async function GET(request: NextRequest) {
   } else {
     for (const blk of blocks) {
       ensureSpace();
-      drawRow([blk.name.toUpperCase(), ...new Array(13).fill("")], { bold: true, fill: "#eaeaf0", color: "#1a1a1a" });
+      drawRow([blk.name.toUpperCase(), ...new Array(13).fill("")], { bold: true, fill: "#fff7ed", color: "#171717" });
       const subA = blockSubtotal(blk, matrix, kindByCat);
       for (const c of blk.cats) {
         ensureSpace();
@@ -166,10 +166,10 @@ export async function GET(request: NextRequest) {
         drawRow([c.account_code ?? "", c.name, ...row.map(monthTxt), num(sum(row))]);
       }
       ensureSpace();
-      drawRow(["", `Subtotal ${blk.name}`, ...subA.map((v) => num(v)), num(sum(subA))], { bold: true, fill: "#f6f5f0" });
+      drawRow(["", `Subtotal ${blk.name}`, ...subA.map((v) => num(v)), num(sum(subA))], { bold: true, fill: "#fafafa" });
     }
     ensureSpace();
-    drawRow(["", "NET SURPLUS / (DEFICIT)", ...net.map((v) => num(v)), num(sum(net))], { bold: true, fill: "#f1f0eb" });
+    drawRow(["", "NET SURPLUS / (DEFICIT)", ...net.map((v) => num(v)), num(sum(net))], { bold: true, fill: "#f5f5f5" });
   }
 
   // ── Footer "Powered by IDEA" + nomor halaman di semua halaman ──
@@ -184,18 +184,18 @@ export async function GET(request: NextRequest) {
     doc.switchToPage(range.start + i);
     doc.page.margins.bottom = 0; // cegah pdfkit nambah halaman kosong saat tulis footer
     const fy = pageH - 30;
-    doc.font("Helvetica").fontSize(7.5).fillColor("#8a8a8a").text("Powered by", M, fy, { lineBreak: false });
+    doc.font("Helvetica").fontSize(7.5).fillColor("#737373").text("Powered by", M, fy, { lineBreak: false });
     const txtW = doc.widthOfString("Powered by");
     if (logo) {
       try {
         doc.image(logo, M + txtW + 6, fy - 2, { height: 11 });
       } catch {
-        doc.font("Helvetica-Bold").fillColor("#4a4a4a").text("IDEA", M + txtW + 6, fy, { lineBreak: false });
+        doc.font("Helvetica-Bold").fillColor("#525252").text("IDEA", M + txtW + 6, fy, { lineBreak: false });
       }
     } else {
-      doc.font("Helvetica-Bold").fillColor("#4a4a4a").text("IDEA", M + txtW + 6, fy, { lineBreak: false });
+      doc.font("Helvetica-Bold").fillColor("#525252").text("IDEA", M + txtW + 6, fy, { lineBreak: false });
     }
-    doc.font("Helvetica").fontSize(7.5).fillColor("#8a8a8a")
+    doc.font("Helvetica").fontSize(7.5).fillColor("#737373")
       .text(`Halaman ${i + 1} dari ${range.count}`, pageW - M - 120, fy, { width: 120, align: "right", lineBreak: false });
   }
 

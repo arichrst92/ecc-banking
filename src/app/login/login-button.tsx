@@ -10,7 +10,7 @@ export function LoginSubmitButton() {
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className="w-full px-4 py-3.5 bg-brand-orange text-white font-bold rounded-xl text-[15px] hover:bg-brand-orange-2 transition-colors shadow-lg shadow-brand-orange/30 disabled:opacity-70 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+      className="mt-2 w-full bg-brand-500 hover:bg-brand-600 text-white font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
     >
       {pending ? (
         <>
@@ -18,7 +18,7 @@ export function LoginSubmitButton() {
           <span>Memverifikasi...</span>
         </>
       ) : (
-        "Masuk ke Sistem"
+        "Masuk"
       )}
     </button>
   );

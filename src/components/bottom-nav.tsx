@@ -1,183 +1,339 @@
 "use client";
 
-import { useState } from "react";
+/**
+ * BottomNav — dock navigasi ala macOS, mengikuti persona ECC Portal
+ * (ecc-core-platform/apps/portal/src/components/bottom-dock.tsx):
+ *   - dock putih, sudut membulat, bayangan lembut, logo ECC di kiri
+ *   - ikon aktif = kotak gradien oranye brand + ikon putih
+ *   - grup (Pengaturan, Akun) membuka popover putih di atas ikon
+ *   - dock bisa disembunyikan → tinggal gelembung logo ECC (diingat per browser)
+ * Popover dirender lewat portal ke <body> dengan posisi fixed supaya tidak
+ * terpotong overflow dock (scroll horizontal di HP).
+ */
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  Upload,
+  BarChart3,
+  Table2,
+  ReceiptText,
+  Settings,
+  UserCog,
+  Church,
+  Tags,
+  Coins,
+  FileCog,
+  KeyRound,
+  LogOut,
+  ChevronDown,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type IconName =
-  | "dashboard" | "upload" | "laporan" | "fiskal" | "transaksi"
-  | "settings" | "account" | "logout"
-  | "cabang" | "kategori" | "kurs" | "format" | "kode";
-
-function Icon({ name, className }: { name: IconName; className?: string }) {
-  const p = {
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-  };
-  const common = { viewBox: "0 0 24 24", className, "aria-hidden": true } as const;
-  switch (name) {
-    case "dashboard":
-      return (<svg {...common}><path {...p} d="M3 11l9-8 9 8" /><path {...p} d="M5 10v10h14V10" /></svg>);
-    case "upload":
-      return (<svg {...common}><path {...p} d="M12 15V3" /><path {...p} d="M7 8l5-5 5 5" /><path {...p} d="M4 17v3a1 1 0 001 1h14a1 1 0 001-1v-3" /></svg>);
-    case "laporan":
-      return (<svg {...common}><path {...p} d="M4 20V10" /><path {...p} d="M10 20V4" /><path {...p} d="M16 20v-7" /><path {...p} d="M21 20H3" /></svg>);
-    case "fiskal":
-      return (<svg {...common}><rect {...p} x="3" y="4" width="18" height="16" rx="1.5" /><path {...p} d="M3 9h18M3 14h18M9 4v16" /></svg>);
-    case "transaksi":
-      return (<svg {...common}><path {...p} d="M8 6h13M8 12h13M8 18h13" /><path {...p} d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg>);
-    case "settings":
-      return (<svg {...common}><circle {...p} cx="12" cy="12" r="3" /><path {...p} d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" /></svg>);
-    case "account":
-      return (<svg {...common}><path {...p} d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle {...p} cx="12" cy="7" r="4" /></svg>);
-    case "logout":
-      return (<svg {...common}><path {...p} d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" /><path {...p} d="M16 17l5-5-5-5" /><path {...p} d="M21 12H9" /></svg>);
-    case "cabang":
-      return (<svg {...common}><rect {...p} x="4" y="3" width="16" height="18" rx="1.5" /><path {...p} d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2" /></svg>);
-    case "kategori":
-      return (<svg {...common}><path {...p} d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z" /><circle {...p} cx="7" cy="7" r="1.3" /></svg>);
-    case "kurs":
-      return (<svg {...common}><path {...p} d="M12 1.5v21" /><path {...p} d="M17 5.5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" /></svg>);
-    case "format":
-      return (<svg {...common}><path {...p} d="M8 3H7a2 2 0 00-2 2v4a2 2 0 01-2 2 2 2 0 012 2v4a2 2 0 002 2h1" /><path {...p} d="M16 3h1a2 2 0 012 2v4a2 2 0 002 2 2 2 0 00-2 2v4a2 2 0 01-2 2h-1" /></svg>);
-    case "kode":
-      return (<svg {...common}><circle {...p} cx="7.5" cy="15.5" r="3.5" /><path {...p} d="M10 13l9-9M18 5l2 2M15 8l2 2" /></svg>);
-  }
-}
-
-type Item = { href: string; label: string; icon: IconName };
+type Item = { href: string; label: string; Icon: LucideIcon };
 
 const MAIN: Item[] = [
-  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
-  { href: "/upload", label: "Upload", icon: "upload" },
-  { href: "/laporan", label: "Keuangan", icon: "laporan" },
-  { href: "/fiskal", label: "Fiskal", icon: "fiskal" },
-  { href: "/transaksi", label: "Transaksi", icon: "transaksi" },
+  { href: "/dashboard", label: "Dashboard", Icon: LayoutDashboard },
+  { href: "/upload", label: "Upload", Icon: Upload },
+  { href: "/laporan", label: "Keuangan", Icon: BarChart3 },
+  { href: "/fiskal", label: "Fiskal", Icon: Table2 },
+  { href: "/transaksi", label: "Transaksi", Icon: ReceiptText },
 ];
 
 const SETTINGS: Item[] = [
-  { href: "/cabang", label: "Kelola Cabang", icon: "cabang" },
-  { href: "/kategori", label: "Kategori", icon: "kategori" },
-  { href: "/kurs", label: "Mata Uang & Kurs", icon: "kurs" },
-  { href: "/format-profiles", label: "Format Parser", icon: "format" },
-  { href: "/kode-akses", label: "Kode Akses", icon: "kode" },
+  { href: "/cabang", label: "Kelola Cabang", Icon: Church },
+  { href: "/kategori", label: "Kategori", Icon: Tags },
+  { href: "/kurs", label: "Mata Uang & Kurs", Icon: Coins },
+  { href: "/format-profiles", label: "Format Parser", Icon: FileCog },
+  { href: "/kode-akses", label: "Kode Akses", Icon: KeyRound },
 ];
 
-const popCls =
-  "absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 w-[min(90vw,15rem)] rounded-xl border border-line bg-white p-1.5 shadow-2xl";
+const DOCK_HIDDEN_KEY = "ecc_finance_dock_hidden";
+
+function useIsActive() {
+  const pathname = usePathname() ?? "";
+  return (href: string) => pathname === href || pathname.startsWith(href + "/");
+}
+
+/** Kotak ikon + label (label hanya tampil mulai layar sm supaya dock muat di HP). */
+function DockTile({ Icon, label, active }: { Icon: LucideIcon; label: string; active: boolean }) {
+  return (
+    <>
+      <span
+        className={cn(
+          "flex h-10 w-10 items-center justify-center rounded-xl transition-all duration-200 ease-out sm:h-12 sm:w-12",
+          "group-hover:-translate-y-0.5 group-hover:scale-110 group-active:scale-90",
+          active
+            ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg"
+            : "text-neutral-700 group-hover:bg-neutral-100"
+        )}
+      >
+        <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
+      </span>
+      <span
+        className={cn(
+          "hidden max-w-[72px] truncate text-center text-[10px] font-medium leading-tight transition-colors sm:block",
+          active ? "text-brand-700" : "text-neutral-600 group-hover:text-brand-600"
+        )}
+      >
+        {label}
+      </span>
+    </>
+  );
+}
+
+const Divider = () => <div className="mx-0.5 h-10 w-px shrink-0 self-center bg-neutral-200 sm:mx-1 sm:h-14" />;
 
 export function BottomNav({ role, branchName }: { role: "global" | "branch"; branchName: string }) {
+  const isActive = useIsActive();
   const pathname = usePathname();
   const [open, setOpen] = useState<"settings" | "account" | null>(null);
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const [hidden, setHidden] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [pos, setPos] = useState<{ left: number; bottom: number } | null>(null);
+  const dockRef = useRef<HTMLDivElement | null>(null);
+  const settingsBtn = useRef<HTMLButtonElement | null>(null);
+  const accountBtn = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+    try {
+      setHidden(localStorage.getItem(DOCK_HIDDEN_KEY) === "1");
+    } catch {
+      /* abaikan */
+    }
+  }, []);
+
+  // Tutup popover saat pindah halaman
+  useEffect(() => setOpen(null), [pathname]);
+
+  // Ruang bawah konten = tinggi dock nyata → CSS var --dock-space (dipakai <main>)
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const update = () => {
+      const h = hidden ? 56 : el.getBoundingClientRect().height;
+      root.style.setProperty("--dock-space", `${Math.ceil(h + 16 + 24)}px`);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [hidden]);
+
+  // Posisi popover mengikuti tombol pemicunya
+  useEffect(() => {
+    const btn = open === "settings" ? settingsBtn.current : open === "account" ? accountBtn.current : null;
+    if (!btn) {
+      setPos(null);
+      return;
+    }
+    const compute = () => {
+      const r = btn.getBoundingClientRect();
+      const half = Math.min(240, window.innerWidth - 16) / 2;
+      const left = Math.min(Math.max(r.left + r.width / 2, half + 8), window.innerWidth - half - 8);
+      setPos({ left, bottom: window.innerHeight - r.top + 8 });
+    };
+    compute();
+    window.addEventListener("resize", compute);
+    window.addEventListener("scroll", compute, true);
+    return () => {
+      window.removeEventListener("resize", compute);
+      window.removeEventListener("scroll", compute, true);
+    };
+  }, [open]);
+
+  const setDockHidden = (v: boolean) => {
+    setHidden(v);
+    setOpen(null);
+    try {
+      localStorage.setItem(DOCK_HIDDEN_KEY, v ? "1" : "0");
+    } catch {
+      /* abaikan */
+    }
+  };
+
   const settingsActive = SETTINGS.some((s) => isActive(s.href));
 
-  const itemCls = (active: boolean) =>
-    cn(
-      "flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 sm:px-2 sm:py-1.5 min-w-[40px] sm:min-w-[48px] shrink-0 transition-colors",
-      active ? "text-brand-yellow bg-brand-orange/20" : "text-white/55 hover:text-white hover:bg-white/10"
-    );
+  const popover =
+    mounted && open && pos
+      ? createPortal(
+          <div
+            className="ecc-dock-popover fixed z-[45] w-[min(240px,calc(100vw-1rem))] origin-bottom rounded-xl border border-neutral-200 bg-white py-1.5 shadow-2xl print-hide"
+            style={{ left: pos.left, bottom: pos.bottom, transform: "translateX(-50%)" }}
+          >
+            {open === "settings" ? (
+              <>
+                <div className="mb-1 border-b border-neutral-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  Pengaturan
+                </div>
+                {SETTINGS.map(({ href, label, Icon }) => {
+                  const on = isActive(href);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setOpen(null)}
+                      className={cn(
+                        "flex items-center gap-3 px-3 py-2 text-sm transition-colors",
+                        on ? "bg-brand-50 font-medium text-brand-700" : "text-neutral-700 hover:bg-neutral-50"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="flex-1 truncate">{label}</span>
+                      {on && <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />}
+                    </Link>
+                  );
+                })}
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 border-b border-neutral-100 px-3 py-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+                    <UserCog className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-neutral-900">
+                      {role === "global" ? "Global Admin" : branchName}
+                    </div>
+                    <div className="text-xs text-neutral-500">{role === "global" ? "Akses semua cabang" : "Akses cabang"}</div>
+                  </div>
+                </div>
+                <form action="/logout" method="post" className="px-1.5 pt-1">
+                  <button
+                    type="submit"
+                    className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Keluar
+                  </button>
+                </form>
+              </>
+            )}
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
     <>
-      {open && (
-        <button aria-label="Tutup menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(null)} />
-      )}
+      {/* Backdrop untuk menutup popover saat klik di luar */}
+      {open && <div className="fixed inset-0 z-[35]" aria-hidden onClick={() => setOpen(null)} />}
 
-      <div className="fixed inset-x-0 bottom-0 z-50 pointer-events-none print-hide">
-        <div className="relative mx-auto mb-[calc(0.75rem+env(safe-area-inset-bottom))] w-fit max-w-[calc(100%-12px)] pointer-events-auto">
-          <nav aria-label="Menu utama" className="flex items-stretch gap-0 sm:gap-0.5 overflow-x-auto rounded-2xl border border-white/10 bg-brand-black/95 px-1 py-1 sm:px-1.5 sm:py-1.5 shadow-2xl backdrop-blur-md no-scrollbar">
-            {/* Logo ECC */}
-            <Link href="/dashboard" aria-label="ECC Global Finance" onClick={() => setOpen(null)} className="flex shrink-0 items-center self-center pl-1 pr-1.5">
-              <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-white p-1 shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/logo-ecc.webp" alt="ECC" className="max-h-full max-w-full object-contain" />
-              </span>
-            </Link>
-            <div className="mx-0.5 w-px shrink-0 self-stretch bg-white/10" />
+      {/* Gelembung logo ECC (dock tersembunyi) */}
+      <button
+        type="button"
+        onClick={() => setDockHidden(false)}
+        aria-label="Tampilkan menu"
+        title="Tampilkan menu"
+        tabIndex={hidden ? 0 : -1}
+        className={cn(
+          "fixed left-1/2 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-neutral-200 bg-white transition-all duration-300 ease-out hover:scale-110 hover:ring-4 hover:ring-brand-100 print-hide",
+          hidden ? "-translate-x-1/2 translate-y-0 opacity-100" : "pointer-events-none -translate-x-1/2 translate-y-8 opacity-0"
+        )}
+        style={{
+          bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))",
+          boxShadow: "0 12px 28px -8px rgba(234,88,12,0.35), 0 4px 12px -4px rgba(0,0,0,0.12)",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/logo-ecc-church.webp" alt="ECC" className="h-8 w-auto" />
+      </button>
 
-            {MAIN.map((it) => (
-              <Link key={it.href} href={it.href} title={it.label} aria-label={it.label} className={itemCls(isActive(it.href))} onClick={() => setOpen(null)}>
-                <Icon name={it.icon} className="w-5 h-5" />
-                <span className="hidden sm:block text-[9px] font-medium leading-none">{it.label}</span>
-              </Link>
-            ))}
+      <div
+        ref={dockRef}
+        aria-hidden={hidden}
+        className={cn(
+          "fixed left-1/2 z-40 max-w-[calc(100vw-0.75rem)] -translate-x-1/2 transition-all duration-300 ease-out print-hide",
+          hidden ? "pointer-events-none translate-y-[120%] opacity-0" : "translate-y-0 opacity-100"
+        )}
+        style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+      >
+        <nav
+          aria-label="Menu utama"
+          className="no-scrollbar flex items-end gap-0 overflow-x-auto rounded-2xl border border-neutral-200 bg-white px-1.5 py-1.5 sm:gap-1 sm:px-3 sm:py-2.5"
+          style={{ boxShadow: "0 20px 40px -12px rgba(0,0,0,0.15), 0 4px 12px -4px rgba(0,0,0,0.08)" }}
+        >
+          {/* Logo ECC */}
+          <Link href="/dashboard" aria-label="ECC Global Finance" className="group flex shrink-0 flex-col items-center gap-1">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl transition duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:bg-neutral-100 sm:h-12 sm:w-12">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/logo-ecc-church.webp" alt="ECC" className="h-7 w-auto sm:h-8" />
+            </span>
+            <span className="hidden text-[10px] font-medium leading-tight text-neutral-600 group-hover:text-brand-600 sm:block">
+              Finance
+            </span>
+          </Link>
 
-            {role === "global" && (
-              <button
-                type="button"
-                className={itemCls(settingsActive || open === "settings")}
-                onClick={() => setOpen(open === "settings" ? null : "settings")}
-                aria-expanded={open === "settings"}
-                aria-label="Pengaturan"
-                title="Pengaturan"
-              >
-                <Icon name="settings" className="w-5 h-5" />
-                <span className="hidden sm:block text-[9px] font-medium leading-none">Pengaturan</span>
-              </button>
-            )}
+          <Divider />
 
-            <div className="mx-0.5 w-px shrink-0 self-stretch bg-white/10" />
-
-            <button
-              type="button"
-              className={itemCls(open === "account")}
-              onClick={() => setOpen(open === "account" ? null : "account")}
-              aria-expanded={open === "account"}
-              aria-label="Akun"
-              title="Akun"
+          {MAIN.map(({ href, label, Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              title={label}
+              aria-label={label}
+              className="group flex shrink-0 flex-col items-center gap-1"
             >
-              <Icon name="account" className="w-5 h-5" />
-              <span className="hidden sm:block text-[9px] font-medium leading-none">Akun</span>
+              <DockTile Icon={Icon} label={label} active={isActive(href)} />
+            </Link>
+          ))}
+
+          <Divider />
+
+          {role === "global" && (
+            <button
+              ref={settingsBtn}
+              type="button"
+              title="Pengaturan"
+              aria-label="Pengaturan"
+              aria-expanded={open === "settings"}
+              onClick={() => setOpen(open === "settings" ? null : "settings")}
+              className="group flex shrink-0 flex-col items-center gap-1"
+            >
+              <DockTile Icon={Settings} label="Pengaturan" active={settingsActive || open === "settings"} />
             </button>
-          </nav>
-
-          {/* Popover Pengaturan — di luar <nav> supaya tidak terpotong overflow */}
-          {open === "settings" && (
-            <div className={popCls}>
-              <div className="px-2.5 py-1 text-[9px] uppercase tracking-wider text-ink-3">Pengaturan</div>
-              {SETTINGS.map((s) => (
-                <Link
-                  key={s.href}
-                  href={s.href}
-                  onClick={() => setOpen(null)}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px]",
-                    isActive(s.href) ? "bg-brand-orange/10 text-brand-orange font-medium" : "text-ink hover:bg-cream-2"
-                  )}
-                >
-                  <Icon name={s.icon} className="w-[18px] h-[18px]" />
-                  {s.label}
-                </Link>
-              ))}
-            </div>
           )}
 
-          {/* Popover Akun */}
-          {open === "account" && (
-            <div className={popCls}>
-              <div className="px-2.5 py-2">
-                <div className="text-[9px] uppercase tracking-wider text-ink-3">Sesi aktif</div>
-                <div className="text-[13px] font-semibold text-navy">{role === "global" ? "Global Admin" : branchName}</div>
-                <div className="text-[11px] text-ink-3">{role === "global" ? "Semua Cabang" : "Akses cabang"}</div>
-              </div>
-              <form action="/logout" method="post" className="px-1 pb-1">
-                <button
-                  type="submit"
-                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-[#c0392b] hover:bg-bad/10"
-                >
-                  <Icon name="logout" className="w-[18px] h-[18px]" />
-                  Keluar
-                </button>
-              </form>
-            </div>
-          )}
-        </div>
+          <button
+            ref={accountBtn}
+            type="button"
+            title="Akun"
+            aria-label="Akun"
+            aria-expanded={open === "account"}
+            onClick={() => setOpen(open === "account" ? null : "account")}
+            className="group flex shrink-0 flex-col items-center gap-1"
+          >
+            <DockTile Icon={UserCog} label="Akun" active={open === "account"} />
+          </button>
+
+          {/* Sembunyikan dock → gelembung logo */}
+          <button
+            type="button"
+            onClick={() => setDockHidden(true)}
+            title="Sembunyikan menu"
+            aria-label="Sembunyikan menu"
+            className="group hidden shrink-0 flex-col items-center gap-1 self-center px-0.5 sm:flex"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 transition group-hover:bg-brand-50 group-hover:text-brand-600 sm:h-8 sm:w-8">
+              <ChevronDown className="h-4 w-4" />
+            </span>
+            <span className="hidden text-[10px] font-medium leading-tight text-neutral-500 group-hover:text-brand-600 sm:block">
+              Sembunyikan
+            </span>
+          </button>
+        </nav>
       </div>
+
+      {popover}
     </>
   );
 }

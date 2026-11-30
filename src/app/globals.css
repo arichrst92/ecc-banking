@@ -2,40 +2,89 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Persona ECC Portal: latar netral bertekstur kain (sama dengan eccchurch.global) ── */
+:root {
+  --fabric: url('/textures/fabric.png');
+  --fabric-light: url('/textures/fabric-light.png');
+  --fabric-size: 190px;
+}
+
 @layer base {
   html, body {
-    @apply bg-cream text-ink;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    @apply text-ink;
+    background-color: #fafafa;
+    background-image: var(--fabric-light);
+    background-size: var(--fabric-size);
+    background-attachment: fixed;
+    background-blend-mode: multiply;
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Kontrol form seragam (sama dengan Portal): select pakai panah sendiri */
+  select:not([multiple]):not([size]) {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 1rem 1rem;
+    padding-right: 2rem !important;
   }
 }
 
+/* Bidang oranye bertekstur kain (banner / hero) */
+.fabric-orange {
+  background-image: var(--fabric), linear-gradient(135deg, #f97316 0%, #c2410c 100%) !important;
+  background-size: var(--fabric-size), 100% 100% !important;
+  background-repeat: repeat, no-repeat !important;
+  background-blend-mode: soft-light, normal !important;
+}
+/* Latar login bermotif kain (krem → peach) */
+.fabric-login {
+  background-color: #ffedd5;
+  background-image: var(--fabric), linear-gradient(160deg, #fff7ed 0%, #ffedd5 45%, #fed7aa 100%) !important;
+  background-size: var(--fabric-size), 100% 100% !important;
+  background-repeat: repeat, no-repeat !important;
+  background-attachment: fixed, fixed;
+  background-blend-mode: overlay, normal !important;
+}
+
+/* Animasi dock (sama dengan Portal) */
+@keyframes eccDockPopIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.ecc-dock-popover { animation: eccDockPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
 @layer components {
   .chip { @apply inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold; }
-  .chip-green  { @apply bg-[#e8f5f2] text-[#1a6b5a]; }
-  .chip-red    { @apply bg-[#fde8e6] text-[#b02820]; }
-  .chip-blue   { @apply bg-[#e8f0fd] text-[#1a4db5]; }
-  .chip-amber  { @apply bg-[#fef3e2] text-[#8a5a0a]; }
-  .chip-gray   { @apply bg-[#f0eee8] text-[#5a5a6a]; }
-  .chip-purple { @apply bg-[#eee8fd] text-[#5a2ab0]; }
-  .chip-navy   { @apply bg-[#e8edf8] text-navy; }
+  .chip-green  { @apply bg-green-50 text-green-700; }
+  .chip-red    { @apply bg-red-50 text-red-700; }
+  .chip-blue   { @apply bg-blue-50 text-blue-700; }
+  .chip-amber  { @apply bg-amber-50 text-amber-700; }
+  .chip-gray   { @apply bg-neutral-100 text-neutral-600; }
+  .chip-purple { @apply bg-purple-50 text-purple-700; }
+  .chip-navy   { @apply bg-brand-50 text-brand-700; }
 
-  .card { @apply bg-white rounded-2xl border border-line shadow-card p-5; }
-  .stat-card { @apply bg-white rounded-2xl border border-line shadow-card p-4; }
+  .card { @apply bg-white rounded-xl border border-neutral-200 shadow-card p-5; }
+  .stat-card { @apply bg-white rounded-xl border border-neutral-200 shadow-card p-4; }
 
-  .btn { @apply px-3 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-1.5; }
-  .btn-primary { @apply bg-brand-black text-white hover:bg-brand-black2; }
-  .btn-gold    { @apply bg-brand-orange text-white font-bold hover:bg-brand-orange-2; }
-  .btn-outline { @apply bg-transparent text-ink-2 border border-line hover:bg-cream; }
-  .btn-danger  { @apply bg-[#fff0ef] text-bad-2 border border-[#f5c5c2] hover:bg-[#ffe0de]; }
-  .btn-success { @apply bg-[#e8f5f2] text-good border border-[#b8e0d8] hover:bg-[#d0ece7]; }
-  .btn-sm      { @apply px-2.5 py-1.5 text-xs; }
+  .btn { @apply px-4 py-2 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-1.5; }
+  .btn-primary { @apply bg-brand-500 text-white hover:bg-brand-600; }
+  .btn-gold    { @apply bg-brand-500 text-white font-semibold hover:bg-brand-600; }
+  .btn-outline { @apply bg-white text-neutral-700 border border-neutral-300 hover:bg-neutral-50; }
+  .btn-danger  { @apply bg-white text-red-600 border border-red-200 hover:bg-red-50; }
+  .btn-success { @apply bg-white text-green-700 border border-green-200 hover:bg-green-50; }
+  .btn-sm      { @apply px-3 py-1.5 text-xs; }
 
   .form-input, .form-select, .form-textarea {
-    @apply w-full px-3 py-2 rounded-lg border border-line bg-white text-sm
-           focus:outline-none focus:border-navy-3 transition-colors;
-    font-family: "Plus Jakarta Sans", sans-serif;
+    @apply w-full px-3 py-2 rounded-lg border border-neutral-300 bg-white text-sm
+           focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition;
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   }
-  .form-label { @apply block text-[11px] font-medium text-ink-2 uppercase tracking-wider mb-1; }
+  .form-label { @apply block text-sm font-medium text-neutral-700 mb-1; }
 }
 
 /* ─── Print layout untuk laporan (Save as PDF via browser) ─── */
@@ -177,11 +226,11 @@
 .fiskal-report table { border-collapse: collapse; }
 .fiskal-report table th,
 .fiskal-report table td {
-  border-right: 1px solid #e8e5dd;
+  border-right: 1px solid #e5e5e5;
 }
 .fiskal-report table th:first-child,
 .fiskal-report table td:first-child {
-  border-left: 1px solid #e8e5dd;
+  border-left: 1px solid #e5e5e5;
 }
 
 /* Freeze 2 kolom pertama (Account + Description) saat scroll horizontal */
@@ -205,14 +254,14 @@
 }
 /* Header kolom beku di atas sel data */
 .fiskal-matrix thead th:nth-child(1),
-.fiskal-matrix thead th:nth-child(2) { z-index: 3; background: #f4f2ec; }
+.fiskal-matrix thead th:nth-child(2) { z-index: 3; background: #fafafa; }
 /* Latar opaque mengikuti warna baris khusus (grup/subtotal/net) */
 .fiskal-matrix tr.fm-grp td:nth-child(1),
-.fiskal-matrix tr.fm-grp td:nth-child(2) { background: #ececf3; }
+.fiskal-matrix tr.fm-grp td:nth-child(2) { background: #fff7ed; }
 .fiskal-matrix tr.fm-sub td:nth-child(1),
-.fiskal-matrix tr.fm-sub td:nth-child(2) { background: #f3f1ea; }
+.fiskal-matrix tr.fm-sub td:nth-child(2) { background: #fafafa; }
 .fiskal-matrix tr.fm-net td:nth-child(1),
-.fiskal-matrix tr.fm-net td:nth-child(2) { background: #f1ede2; }
+.fiskal-matrix tr.fm-net td:nth-child(2) { background: #f5f5f5; }
 /* Baris header grup memakai colSpan penuh → jangan di-sticky / dibatasi lebar */
 .fiskal-matrix tr.fm-grp td {
   position: static;

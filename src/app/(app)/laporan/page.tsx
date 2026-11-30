@@ -414,47 +414,44 @@ export default async function LaporanPage({
 
           return (
             <div key={s.currency} className="mb-6">
-              {/* Header gradient — brand dark dengan tint orange */}
-              <div className="rounded-2xl p-7 mb-4 text-white relative overflow-hidden"
-                   style={{ background: "linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 70%, #2a1208 100%)" }}>
-                <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full bg-brand-orange/15 blur-2xl" />
-                <div className="absolute -bottom-16 -left-10 w-56 h-56 rounded-full bg-brand-yellow/10 blur-3xl" />
+              {/* Banner oranye bertekstur kain — persona ECC Portal */}
+              <div className="fabric-orange rounded-2xl p-6 sm:p-7 mb-4 text-white relative overflow-hidden shadow-sm">
                 <div className="relative">
-                  <div className="text-[10px] uppercase tracking-[0.12em] text-brand-yellow mb-1 font-semibold">
+                  <div className="text-[11px] uppercase tracking-[0.12em] text-white/80 mb-1 font-semibold">
                     Laporan Keuangan · {s.currency}
                   </div>
-                  <h2 className="font-serif text-2xl font-light mb-0.5">
+                  <h2 className="text-2xl font-bold mb-0.5">
                     {filterBranchId
                       ? cascade.branches.find((b) => b.id === filterBranchId)?.name ?? "Cabang"
                       : "Konsolidasi Semua Cabang"}
                   </h2>
-                  <div className="text-[12px] text-white/55 mb-4">
+                  <div className="text-[13px] text-white/80 mb-4">
                     {formatDate(period.from)} — {formatDate(period.to)}
                   </div>
                   <div className="flex gap-7 flex-wrap">
                     <div>
-                      <div className="text-[10px] text-white/50 mb-0.5">PEMASUKAN</div>
-                      <div className="text-[20px] font-bold text-[#7ee8c5]">
+                      <div className="text-[10px] font-semibold tracking-wider text-white/75 mb-0.5">PEMASUKAN</div>
+                      <div className="text-[20px] font-bold text-white">
                         {fmt(s.total_in, s.currency)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-white/50 mb-0.5">PENGELUARAN</div>
-                      <div className="text-[20px] font-bold text-[#f5a9a3]">
+                      <div className="text-[10px] font-semibold tracking-wider text-white/75 mb-0.5">PENGELUARAN</div>
+                      <div className="text-[20px] font-bold text-white">
                         {fmt(s.total_out, s.currency)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-white/50 mb-0.5">SALDO NETO</div>
+                      <div className="text-[10px] font-semibold tracking-wider text-white/75 mb-0.5">SALDO NETO</div>
                       <div className={`text-[20px] font-bold ${
-                        net >= 0 ? "text-[#7ee8c5]" : "text-[#f5a9a3]"
+                        net >= 0 ? "text-white" : "text-red-100"
                       }`}>
                         {net >= 0 ? "+" : ""}{fmt(net, s.currency)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-white/50 mb-0.5">TRANSAKSI</div>
-                      <div className="text-[20px] font-bold text-brand-yellow">{s.tx_count}</div>
+                      <div className="text-[10px] font-semibold tracking-wider text-white/75 mb-0.5">TRANSAKSI</div>
+                      <div className="text-[20px] font-bold text-white">{s.tx_count}</div>
                     </div>
                   </div>
                 </div>
@@ -468,8 +465,8 @@ export default async function LaporanPage({
                     <ChartLine
                       labels={labels}
                       datasets={[
-                        { label: "Pemasukan kumulatif", data: cumInArr, color: "#2e7d6e" },
-                        { label: "Pengeluaran kumulatif", data: cumOutArr, color: "#c0392b" },
+                        { label: "Pemasukan kumulatif", data: cumInArr, color: "#16A34A" },
+                        { label: "Pengeluaran kumulatif", data: cumOutArr, color: "#F97316" },
                       ]}
                       height={260}
                       currency={s.currency}

@@ -47,13 +47,13 @@ export async function GET(request: NextRequest) {
   const t1 = soa.addRow([`ECC — Statement of Activity`]);
   t1.font = { bold: true, size: 14 };
   soa.addRow([`${d.monthName} ${year}`]).font = { bold: true };
-  soa.addRow([`${branchLabel} · ${displayCurrency}`]).font = { italic: true, color: { argb: "FF8A8A8A" } };
-  if (d.missingRates.length > 0) soa.addRow([`⚠ Kurs ${d.missingRates.join(", ")} belum diisi — tidak dihitung.`]).font = { italic: true, color: { argb: "FFC0392B" } };
+  soa.addRow([`${branchLabel} · ${displayCurrency}`]).font = { italic: true, color: { argb: "FF737373" } };
+  if (d.missingRates.length > 0) soa.addRow([`⚠ Kurs ${d.missingRates.join(", ")} belum diisi — tidak dihitung.`]).font = { italic: true, color: { argb: "FFDC2626" } };
   soa.addRow([]);
   for (const blk of d.soaBlocks) {
     const h = soa.addRow([blk.name, "", ""]);
     h.font = { bold: true };
-    h.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEAEAF0" } };
+    h.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF7ED" } };
     for (const c of blk.cats) soa.addRow([c.code ?? "", c.name, c.total]);
     const sub = soa.addRow(["", `Total ${blk.name}`, blk.subtotal]);
     sub.font = { bold: true };
@@ -74,16 +74,16 @@ export async function GET(request: NextRequest) {
   [3, 4, 5].forEach((i) => (gl.getColumn(i).numFmt = numFmt));
   const g1 = gl.addRow([`ECC — General Ledger`]);
   g1.font = { bold: true, size: 14 };
-  gl.addRow([`${d.monthName} ${year} · ${branchLabel} · ${displayCurrency}`]).font = { italic: true, color: { argb: "FF8A8A8A" } };
+  gl.addRow([`${d.monthName} ${year} · ${branchLabel} · ${displayCurrency}`]).font = { italic: true, color: { argb: "FF737373" } };
   gl.addRow([]);
   for (const acc of d.ledger) {
     const head = gl.addRow([acc.code ?? "", acc.name]);
     head.font = { bold: true };
-    head.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCE6F4" } };
-    head.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCE6F4" } };
+    head.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFEDD5" } };
+    head.getCell(2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFEDD5" } };
     const colHead = gl.addRow(["Tanggal", "Item Description", "Expenses", "Income", "Balance"]);
     colHead.font = { bold: true };
-    colHead.eachCell((c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F0EB" } }));
+    colHead.eachCell((c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF5F5F5" } }));
     for (const t of acc.txns) gl.addRow([t.date, t.desc, t.expense || null, t.income || null, t.balance]);
     const tot = gl.addRow(["", "Total", acc.totExpense, acc.totIncome, acc.totIncome - acc.totExpense]);
     tot.font = { bold: true };

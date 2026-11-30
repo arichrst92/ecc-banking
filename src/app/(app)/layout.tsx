@@ -21,9 +21,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-cream">
-      {/* Konten — pb besar supaya tidak tertutup dock bawah */}
-      <main className="mx-auto w-full min-w-0 max-w-screen-2xl flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 sm:px-8">
+    <div className="min-h-screen flex flex-col">
+      {/* Ruang bawah = tinggi dock nyata (CSS var --dock-space diisi BottomNav)
+          + safe-area; fallback 7rem sebelum terukur — sama dengan ECC Portal. */}
+      <main
+        className="mx-auto w-full min-w-0 max-w-screen-2xl flex-1 px-3 pt-5 sm:px-6 sm:pt-6"
+        style={{ paddingBottom: "calc(var(--dock-space, 7rem) + env(safe-area-inset-bottom, 0px))" }}
+      >
         {children}
       </main>
 
