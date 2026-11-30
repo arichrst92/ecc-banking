@@ -1,4 +1,5 @@
-import { DollarSign, Download } from "lucide-react";
+import { DollarSign, Download, CalendarRange, Filter, RotateCcw, ZoomIn, BarChart3 } from "lucide-react";
+import { PageHelp, Hint, EmptyState } from "@/components/page-help";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
@@ -205,6 +206,30 @@ export default async function LaporanPage({
         viewMode={viewMode}
       />
 
+      <PageHelp
+        intro={
+          <>
+            Laporan uang masuk dan keluar untuk periode yang Anda pilih — lengkap dengan grafik, rincian per kategori,
+            dan rincian per Tipe Dana. Bisa untuk semua cabang sekaligus (konsolidasi) atau satu cabang saja.
+          </>
+        }
+        steps={[
+          <>Pilih <b>cabang</b> (atau biarkan &ldquo;Semua&rdquo; untuk gabungan seluruh cabang), lalu Tipe Dana jika perlu.</>,
+          <>Atur tanggal <b>Dari</b> dan <b>Sampai</b>, lalu klik <b>Terapkan periode</b>. Bawaannya: bulan ini.</>,
+          <>Setelah memilih cabang, Anda bisa memilih satu <b>rekening</b> tertentu dari daftar tombol rekening.</>,
+          <>Klik <b>Lihat rincian</b> di tabel Tipe Dana untuk memperkecil laporan ke kelompok dana itu.</>,
+          <>Klik <b>Export PDF</b> untuk mengunduh laporan siap cetak/kirim.</>,
+        ]}
+        terms={[
+          { term: "Pemasukan", desc: "total uang masuk ke rekening dalam periode." },
+          { term: "Pengeluaran", desc: "total uang keluar dari rekening dalam periode." },
+          { term: "Selisih", desc: "pemasukan dikurangi pengeluaran. Plus = surplus, minus = defisit." },
+          { term: "Tren kumulatif", desc: "grafik penjumlahan berjalan dari awal periode — garis naik menunjukkan uang terus bertambah." },
+          { term: "Konsolidasi", desc: "gabungan seluruh cabang dalam satu laporan." },
+        ]}
+        tips={[<>Bila ada beberapa mata uang, laporan ditampilkan terpisah per mata uang. Klik <b>USD</b> di kanan atas untuk menyatukannya dalam Dolar.</>]}
+      />
+
       {/* ─── Print-only header ───
           Blok ini hanya muncul saat window.print() (dan di dalam PDF hasil save).
           Berisi context filter aktif + timestamp cetak supaya laporan self-explanatory
@@ -248,16 +273,17 @@ export default async function LaporanPage({
 
       {/* Export PDF — server-side (pdfkit), konsisten lintas browser */}
       <div className="flex justify-end mb-4 print-hide">
-        <a href={exportPdfHref} className="btn btn-primary" target="_blank" rel="noopener">
-          <Download className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Export PDF
+        <a href={exportPdfHref} className="btn btn-gold" target="_blank" rel="noopener">
+          <Download className="h-4 w-4" aria-hidden />Export PDF
         </a>
       </div>
 
       {/* Filter bar — cascade */}
       <div className="card mb-4 print-hide">
-        <div className="text-[10px] uppercase tracking-wider text-ink-3 font-semibold mb-3">
-          Filter Lokasi Dana + Periode
+        <div className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-neutral-900">
+          <Filter className="h-4 w-4 text-brand-600" aria-hidden />1. Pilih lokasi dana
         </div>
+        <Hint className="mb-3">Langsung berlaku saat dipilih. Kosongkan cabang untuk laporan gabungan semua cabang.</Hint>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
           {session.role === "global" && (
             <div>
@@ -314,6 +340,9 @@ export default async function LaporanPage({
           </div>
         </div>
 
+        <div className="mb-1 mt-4 flex items-center gap-1.5 border-t border-neutral-100 pt-4 text-[13px] font-semibold text-neutral-900">
+          <CalendarRange className="h-4 w-4 text-brand-600" aria-hidden />2. Pilih periode
+        </div>
         <form className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
           {/* Hidden inputs untuk preserve cascade filter saat submit form periode */}
           {session.role === "global" && filterBranchId && (
@@ -323,16 +352,16 @@ export default async function LaporanPage({
           {filterSubId && <input type="hidden" name="sub_id" value={filterSubId} />}
 
           <div>
-            <label className="form-label">Dari</label>
+            <label className="form-label">Dari tanggal</label>
             <input type="date" name="from" className="form-input" defaultValue={period.from} />
           </div>
           <div>
-            <label className="form-label">Sampai</label>
+            <label className="form-label">Sampai tanggal</label>
             <input type="date" name="to" className="form-input" defaultValue={period.to} />
           </div>
           <div className="col-span-2 flex justify-end gap-2">
-            <Link href="/laporan" className="btn btn-outline">Reset</Link>
-            <button type="submit" className="btn btn-primary">Terapkan Periode</button>
+            <Link href="/laporan" className="btn btn-outline"><RotateCcw className="h-4 w-4" aria-hidden />Reset</Link>
+            <button type="submit" className="btn btn-primary"><CalendarRange className="h-4 w-4" aria-hidden />Terapkan periode</button>
           </div>
         </form>
       </div>
@@ -340,15 +369,14 @@ export default async function LaporanPage({
       {/* Tab rekening (kalau cabang dipilih) — hide di print */}
       {filterBranchId && cascade.accounts.length > 0 && (
         <div className="card mb-4 print-hide">
-          <div className="text-[10px] uppercase tracking-wider text-ink-3 font-semibold mb-2">
-            Rekening — pilih untuk drill-down
-          </div>
+          <div className="mb-1 text-[13px] font-semibold text-neutral-900">Lihat per rekening</div>
+          <Hint className="mb-3">Klik salah satu rekening untuk menampilkan laporan rekening itu saja.</Hint>
           <div className="flex flex-wrap gap-2">
             <Link
               href={preserveQS({ account_id: null })}
               className={!filterAccountId ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm"}
             >
-              Semua Rekening
+              Semua rekening
             </Link>
             {cascade.accounts.map((a) => {
               const last4 = a.account_number.slice(-4);
@@ -370,11 +398,14 @@ export default async function LaporanPage({
 
       {/* Report header per currency */}
       {summary.length === 0 ? (
-        <div className="card text-center py-12">
-          <p className="text-[14px] text-ink-3 mb-2">Belum ada transaksi di periode ini.</p>
-          <p className="text-[12px] text-ink-3">
-            <Link href="/upload" className="text-info underline">Upload mutasi</Link> dulu, atau ganti periode filter.
-          </p>
+        <div className="card">
+          <EmptyState
+            icon={<BarChart3 className="h-6 w-6" aria-hidden />}
+            title="Belum ada transaksi di periode ini"
+            action={<Link href="/upload" className="btn btn-gold btn-sm">Upload Mutasi</Link>}
+          >
+            Coba pilih periode lain, atau upload file mutasi rekening untuk periode ini terlebih dahulu.
+          </EmptyState>
         </div>
       ) : (
         summary.map((s) => {
@@ -443,7 +474,7 @@ export default async function LaporanPage({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-semibold tracking-wider text-white/75 mb-0.5">SALDO NETO</div>
+                      <div className="text-[10px] font-semibold tracking-wider text-white/75 mb-0.5">SELISIH (MASUK − KELUAR)</div>
                       <div className={`text-[20px] font-bold ${
                         net >= 0 ? "text-white" : "text-red-100"
                       }`}>
@@ -451,7 +482,7 @@ export default async function LaporanPage({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-semibold tracking-wider text-white/75 mb-0.5">TRANSAKSI</div>
+                      <div className="text-[10px] font-semibold tracking-wider text-white/75 mb-0.5">JUMLAH TRANSAKSI</div>
                       <div className="text-[20px] font-bold text-white">{s.tx_count}</div>
                     </div>
                   </div>
@@ -461,7 +492,8 @@ export default async function LaporanPage({
               {/* Charts grid */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                 <div className="card">
-                  <h3 className="font-semibold text-[13px] mb-3">Tren Kumulatif</h3>
+                  <h3 className="font-semibold text-[14px] text-neutral-900">Tren uang masuk &amp; keluar</h3>
+                  <Hint className="mb-3">Total berjalan sejak awal periode. Jika garis hijau di atas oranye, pemasukan lebih besar dari pengeluaran.</Hint>
                   {labels.length > 0 ? (
                     <ChartLine
                       labels={labels}
@@ -478,7 +510,8 @@ export default async function LaporanPage({
                 </div>
 
                 <div className="card">
-                  <h3 className="font-semibold text-[13px] mb-3">Proporsi Pengeluaran per Kategori</h3>
+                  <h3 className="font-semibold text-[14px] text-neutral-900">Pengeluaran terbesar per kategori</h3>
+                  <Hint className="mb-3">Arahkan kursor ke potongan grafik untuk melihat nominalnya.</Hint>
                   {pieValues.length > 0 ? (
                     <ChartDoughnut
                       labels={pieLabels}
@@ -495,16 +528,17 @@ export default async function LaporanPage({
 
               {/* Rincian kategori */}
               <div className="card">
-                <h3 className="font-semibold text-[13px] mb-3">Rincian per Kategori ({s.currency})</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-[12px]">
+                <h3 className="font-semibold text-[14px] text-neutral-900">Rincian per kategori ({s.currency})</h3>
+                <Hint className="mb-3">Kategori diatur di menu Pengaturan → Kategori. Ubah kategori transaksi di menu Transaksi.</Hint>
+                <div className="table-wrap">
+                  <table className="data-table">
                     <thead>
-                      <tr className="border-b border-line">
-                        <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kategori</th>
-                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Trx</th>
-                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemasukan</th>
-                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pengeluaran</th>
-                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Net</th>
+                      <tr>
+                        <th className="text-left">Kategori</th>
+                        <th className="text-right">Transaksi</th>
+                        <th className="text-right">Pemasukan</th>
+                        <th className="text-right">Pengeluaran</th>
+                        <th className="text-right">Selisih</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -515,7 +549,7 @@ export default async function LaporanPage({
                           const cOut = parseFloat(c.total_out);
                           const cNet = cIn - cOut;
                           return (
-                            <tr key={c.category_id} className="border-b border-line">
+                            <tr key={c.category_id}>
                               <td className="py-2 px-2">
                                 <span
                                   className="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle"
@@ -549,21 +583,22 @@ export default async function LaporanPage({
                 if (segRowsForCur.length === 0) return null;
                 return (
                   <div className="card mt-4">
-                    <h3 className="font-semibold text-[13px] mb-3">
+                    <h3 className="font-semibold text-[14px] text-neutral-900">
                       Rincian per Tipe Dana ({s.currency})
                     </h3>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-[12px]">
+                    <Hint className="mb-3">Klik <b>Lihat rincian</b> untuk menampilkan laporan khusus Tipe Dana tersebut.</Hint>
+                    <div className="table-wrap">
+                      <table className="data-table">
                         <thead>
-                          <tr className="border-b border-line">
+                          <tr>
                             {!filterBranchId && (
-                              <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cabang</th>
+                              <th className="text-left">Cabang</th>
                             )}
-                            <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tipe Dana</th>
-                            <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Trx</th>
-                            <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemasukan</th>
-                            <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pengeluaran</th>
-                            <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Net</th>
+                            <th className="text-left">Tipe Dana</th>
+                            <th className="text-right">Transaksi</th>
+                            <th className="text-right">Pemasukan</th>
+                            <th className="text-right">Pengeluaran</th>
+                            <th className="text-right">Selisih</th>
                             <th></th>
                           </tr>
                         </thead>
@@ -573,7 +608,7 @@ export default async function LaporanPage({
                             const segOut = parseFloat(sg.total_out);
                             const segNet = segIn - segOut;
                             return (
-                              <tr key={`${sg.branch_id}-${sg.segment_id}`} className="border-b border-line hover:bg-cream">
+                              <tr key={`${sg.branch_id}-${sg.segment_id}`} >
                                 {!filterBranchId && (
                                   <td className="py-2 px-2 text-[11px] text-ink-2">{sg.branch_name}</td>
                                 )}
@@ -596,9 +631,9 @@ export default async function LaporanPage({
                                       branch_id: sg.branch_id,
                                       segment_id: sg.segment_id,
                                     })}
-                                    className="btn btn-outline btn-sm"
+                                    className="btn btn-outline btn-sm whitespace-nowrap"
                                   >
-                                    Drill-down
+                                    <ZoomIn className="h-3.5 w-3.5" aria-hidden />Lihat rincian
                                   </Link>
                                 </td>
                               </tr>

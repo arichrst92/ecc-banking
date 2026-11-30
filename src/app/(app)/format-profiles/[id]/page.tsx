@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
+import { PageHelp, Hint } from "@/components/page-help";
+import { Power, PowerOff, Save, Trash2 } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { queryOne, query } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
@@ -57,59 +59,71 @@ export default async function FormatProfileDetailPage({
   return (
     <>
       <div className="mb-4">
-        <Link href="/format-profiles" className="text-[12px] text-ink-3 hover:text-navy">
-          ← Kembali ke daftar profile
+        <Link href="/format-profiles" className="btn btn-outline btn-sm">
+          ← Kembali ke daftar format
         </Link>
       </div>
 
       <Topbar
-        title={`Profile — ${profile.name}`}
+        title={`Format — ${profile.name}`}
         role={session.role}
         subtitle={
-          `${profile.bank_hint ?? "(no hint)"} · ${profile.created_by} · ${profile.status}` +
-          (profile.llm_model ? ` · model ${profile.llm_model}` : "")
+          `${profile.bank_hint ?? "Bank tidak diketahui"} · dibuat oleh ${profile.created_by === "llm" ? "AI" : profile.created_by === "manual" ? "admin" : "sistem"} · ${profile.status === "active" ? "aktif" : profile.status === "pending_review" ? "perlu ditinjau" : "nonaktif"}`
         }
       />
 
+      <PageHelp
+        intro={
+          <>
+            Pengaturan teknis cara sistem membaca file mutasi bank ini. <b>Umumnya tidak perlu diubah.</b>{" "}
+            Jika hasil baca salah, cara paling aman adalah klik <b>Nonaktifkan</b> lalu upload ulang file-nya agar dipelajari ulang oleh AI.
+          </>
+        }
+        tips={[
+          <>Bagian &ldquo;Pola pengenal&rdquo; dan &ldquo;Konfigurasi&rdquo; hanya untuk admin teknis. Kesalahan kecil bisa membuat file bank ini gagal dibaca.</>,
+          <>Salin isi konfigurasi ke catatan terpisah sebelum mengubahnya, supaya bisa dikembalikan.</>,
+        ]}
+      />
+
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
+        <div className="card bg-red-50 border-red-200 mb-4">
           <p className="text-[12px] text-bad-2">{searchParams.err}</p>
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
+        <div className="card bg-green-50 border-green-200 mb-4">
           <p className="text-[12px] text-good">{searchParams.msg}</p>
         </div>
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         <div className="stat-card">
-          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">UPLOADS</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">Dipakai upload</div>
           <div className="text-[20px] font-bold">{profile.upload_count}</div>
         </div>
         <div className="stat-card">
-          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">SUCCESS</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">Berhasil</div>
           <div className="text-[20px] font-bold text-good">{profile.success_count}</div>
         </div>
         <div className="stat-card">
-          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">FAILED</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">Gagal</div>
           <div className="text-[20px] font-bold text-bad-2">{profile.fail_count}</div>
         </div>
         <div className="stat-card">
-          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">LLM COST</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">Biaya AI</div>
           <div className="text-[20px] font-bold">
             ${profile.llm_cost_usd ? parseFloat(profile.llm_cost_usd).toFixed(4) : "0.0000"}
           </div>
           {profile.llm_input_tokens && (
             <div className="text-[10px] text-ink-3">
-              {profile.llm_input_tokens} in / {profile.llm_output_tokens} out tokens
+              sekali saat format dipelajari
             </div>
           )}
         </div>
       </div>
 
       <form action={updateProfileConfigAction.bind(null, profileId)} className="card mb-4">
-        <h3 className="font-semibold text-[14px] mb-3">Edit Profile</h3>
+        <h3 className="font-semibold text-[15px] text-neutral-900 mb-3">Pengaturan format</h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
@@ -117,13 +131,13 @@ export default async function FormatProfileDetailPage({
             <input name="name" className="form-input" defaultValue={profile.name} required />
           </div>
           <div>
-            <label className="form-label">Bank Hint</label>
+            <label className="form-label">Nama bank</label>
             <input name="bank_hint" className="form-input" defaultValue={profile.bank_hint ?? ""} />
           </div>
         </div>
 
         <div className="mt-3">
-          <label className="form-label">Detect Patterns (regex, 1 per baris)</label>
+          <label className="form-label">Pola pengenal file (teknis, 1 per baris)</label>
           <textarea
             name="detect_patterns"
             className="form-textarea font-mono text-[11px]"
@@ -132,12 +146,12 @@ export default async function FormatProfileDetailPage({
             required
           />
           <p className="text-[10px] text-ink-3 mt-1">
-            Pattern di-AND match terhadap 2KB pertama file. Tambah pattern unik supaya tidak salah match.
+            Semua pola harus cocok dengan bagian awal file agar format ini dipakai.
           </p>
         </div>
 
         <div className="mt-3">
-          <label className="form-label">Config (JSON FormatProfileConfig)</label>
+          <label className="form-label">Konfigurasi pembacaan (teknis, format JSON)</label>
           <textarea
             name="config"
             className="form-textarea font-mono text-[10px]"
@@ -146,7 +160,7 @@ export default async function FormatProfileDetailPage({
             required
           />
           <p className="text-[10px] text-ink-3 mt-1">
-            Lihat <code>src/parsers/profile-config.ts</code> untuk schema. JSON harus valid.
+            Harus berupa JSON yang valid. Jika ragu, jangan diubah.
           </p>
         </div>
 
@@ -162,54 +176,62 @@ export default async function FormatProfileDetailPage({
 
         <div className="mt-4 flex justify-between items-center">
           <div className="flex gap-2">
+            {/* Tombol aksi memakai formAction — form bersarang tidak valid di HTML
+                (dulu tombol ini malah menjalankan "Simpan"). */}
             {profile.status === "active" ? (
-              <form action={toggleProfileStatusAction.bind(null, profileId, "disabled")} className="inline">
-                <button
-                  type="submit"
-                  className="btn btn-danger btn-sm"
-                  data-confirm="Disable profile ini? Upload format ini akan fallback ke LLM lagi."
-                >
-                  Disable
-                </button>
-              </form>
-            ) : (
-              <form action={toggleProfileStatusAction.bind(null, profileId, "active")} className="inline">
-                <button type="submit" className="btn btn-success btn-sm">Aktifkan</button>
-              </form>
-            )}
-            <form action={deleteProfileAction.bind(null, profileId)} className="inline">
               <button
                 type="submit"
-                className="btn btn-danger btn-sm"
-                data-confirm="Hapus profile PERMANEN? Upload history yang reference profile ini akan kehilangan reference (tapi data transaksi tetap aman)."
+                formAction={toggleProfileStatusAction.bind(null, profileId, "disabled")}
+                formNoValidate
+                className="btn btn-outline btn-sm"
+                data-confirm="Nonaktifkan format ini? File berikutnya dengan bentuk ini akan dipelajari ulang oleh AI."
               >
-                Hapus Profile
+                <PowerOff className="h-3.5 w-3.5" aria-hidden />Nonaktifkan
               </button>
-            </form>
+            ) : (
+              <button
+                type="submit"
+                formAction={toggleProfileStatusAction.bind(null, profileId, "active")}
+                formNoValidate
+                className="btn btn-success btn-sm"
+              >
+                <Power className="h-3.5 w-3.5" aria-hidden />Aktifkan
+              </button>
+            )}
+            <button
+              type="submit"
+              formAction={deleteProfileAction.bind(null, profileId)}
+              formNoValidate
+              className="btn btn-danger btn-sm"
+              data-confirm="Hapus format ini secara permanen? Riwayat upload dan transaksinya tetap aman."
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden />Hapus format
+            </button>
           </div>
-          <button type="submit" className="btn btn-primary">Simpan Perubahan</button>
+          <button type="submit" className="btn btn-primary"><Save className="h-4 w-4" aria-hidden />Simpan perubahan</button>
         </div>
       </form>
 
       <div className="card">
-        <h3 className="font-semibold text-[14px] mb-3">Upload History Pakai Profile Ini</h3>
+        <h3 className="font-semibold text-[15px] text-neutral-900">Riwayat upload dengan format ini</h3>
+        <Hint className="mb-3">Upload terakhir yang dibaca memakai format ini.</Hint>
         {history.length === 0 ? (
-          <p className="text-[12px] text-ink-3">Belum ada upload yang pakai profile ini.</p>
+          <p className="text-[12px] text-ink-3">Belum ada upload yang memakai format ini.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-[12px]">
+          <div className="table-wrap">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-line">
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Waktu</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cabang / Rekening</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">File</th>
-                  <th className="text-center py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Status</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tx</th>
+                <tr>
+                  <th className="text-left">Waktu</th>
+                  <th className="text-left">Cabang / Rekening</th>
+                  <th className="text-left">File</th>
+                  <th className="text-center">Status</th>
+                  <th className="text-right">Transaksi</th>
                 </tr>
               </thead>
               <tbody>
                 {history.map((h) => (
-                  <tr key={h.id} className="border-b border-line">
+                  <tr key={h.id}>
                     <td className="py-2 px-2 text-ink-3">{formatDateTime(h.uploaded_at)}</td>
                     <td className="py-2 px-2">
                       {h.branch_name}<br />
@@ -220,7 +242,7 @@ export default async function FormatProfileDetailPage({
                       <span className={`chip ${
                         h.status === "success" ? "chip-green" :
                         h.status === "failed" ? "chip-red" : "chip-amber"
-                      }`}>{h.status}</span>
+                      }`}>{h.status === "success" ? "Tersimpan" : h.status === "failed" ? "Gagal" : h.status === "pending" ? "Perlu ditinjau" : "Diproses"}</span>
                     </td>
                     <td className="py-2 px-2 text-right">{h.tx_inserted}</td>
                   </tr>

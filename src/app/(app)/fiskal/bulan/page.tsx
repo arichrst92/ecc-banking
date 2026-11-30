@@ -1,4 +1,5 @@
-import { AlertTriangle, Download } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { PageHelp, Hint } from "@/components/page-help";
 import { Fragment } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -53,10 +54,46 @@ export default async function FiskalBulanPage({
         subtitle={`${detail.monthName} ${year} · ${branchLabel} · ${displayCurrency}`}
       />
 
+      <PageHelp
+        intro={
+          <>
+            Rincian satu bulan dari Laporan Fiskal. Bagian atas (<b>Statement of Activity</b>) adalah ringkasan per akun;
+            bagian bawah (<b>General Ledger</b>) adalah daftar transaksi lengkap di setiap akun.
+          </>
+        }
+        terms={[
+          { term: "Statement of Activity", desc: "laporan aktivitas: total pendapatan & biaya per akun di bulan ini, beserta hasil bersihnya." },
+          { term: "Net: Income Gain / (Loss)", desc: "pendapatan dikurangi biaya. Hijau = surplus, merah = defisit." },
+          { term: "General Ledger", desc: "buku besar: semua transaksi yang membentuk angka di tiap akun." },
+          { term: "Expenses / Income", desc: "uang keluar / uang masuk pada transaksi tersebut." },
+          { term: "Balance", desc: "saldo berjalan akun itu sampai baris tersebut (masuk − keluar)." },
+        ]}
+        tips={[<>Gunakan tombol <b>‹ bulan sebelumnya</b> / <b>bulan berikutnya ›</b> untuk berpindah bulan tanpa kembali ke tabel.</>]}
+      />
+
       <div className="card mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Link href={`/fiskal?year=${year}&currency=${displayCurrency}&branch=${branchParam}`} className="btn btn-outline btn-sm">
-          ← Laporan Fiskal
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/fiskal?year=${year}&currency=${displayCurrency}&branch=${branchParam}`} className="btn btn-outline btn-sm">
+            ← Kembali ke Laporan Fiskal
+          </Link>
+          <span className="inline-flex overflow-hidden rounded-lg border border-neutral-300 bg-white text-xs font-medium">
+            {month > 1 ? (
+              <Link href={`/fiskal/bulan?month=${month - 1}&year=${year}&currency=${displayCurrency}&branch=${branchParam}`} className="inline-flex items-center gap-0.5 px-2.5 py-1.5 text-neutral-700 hover:bg-brand-50 hover:text-brand-700">
+                <ChevronLeft className="h-4 w-4" aria-hidden />Bulan sebelumnya
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-0.5 px-2.5 py-1.5 text-neutral-300"><ChevronLeft className="h-4 w-4" aria-hidden />Bulan sebelumnya</span>
+            )}
+            <span className="border-l border-neutral-200" />
+            {month < 12 ? (
+              <Link href={`/fiskal/bulan?month=${month + 1}&year=${year}&currency=${displayCurrency}&branch=${branchParam}`} className="inline-flex items-center gap-0.5 px-2.5 py-1.5 text-neutral-700 hover:bg-brand-50 hover:text-brand-700">
+                Bulan berikutnya<ChevronRight className="h-4 w-4" aria-hidden />
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-0.5 px-2.5 py-1.5 text-neutral-300">Bulan berikutnya<ChevronRight className="h-4 w-4" aria-hidden /></span>
+            )}
+          </span>
+        </div>
         <div className="flex gap-2">
           <a href={`/fiskal/bulan/export-pdf?${qs}`} className="btn btn-outline btn-sm" target="_blank" rel="noopener"><Download className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Export PDF</a>
           <a href={`/fiskal/bulan/export?${qs}`} className="btn btn-gold btn-sm"><Download className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Export Excel</a>
@@ -64,7 +101,7 @@ export default async function FiskalBulanPage({
       </div>
 
       {detail.missingRates.length > 0 && (
-        <div className="card mb-4 border-[#f5c5c2] bg-[#fef3f2]">
+        <div className="card mb-4 border-red-200 bg-red-50">
           <p className="text-[12px] text-bad-2">
             <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Kurs untuk <b>{detail.missingRates.join(", ")}</b> belum diisi — transaksi dalam mata uang tersebut tidak ikut
             dihitung. Tambahkan di menu <a href="/kurs" className="underline">Mata Uang &amp; Kurs</a>.
@@ -74,31 +111,31 @@ export default async function FiskalBulanPage({
 
       {/* ── Statement of Activity ── */}
       <div className="card mb-5">
-        <h2 className="font-serif text-lg text-navy mb-1">Statement of Activity</h2>
-        <p className="text-[11px] text-ink-3 mb-4">{detail.monthName} {year} · Nilai dalam {displayCurrency}</p>
+        <h2 className="text-lg font-bold text-neutral-900">Statement of Activity</h2>
+        <Hint className="mb-4">{detail.monthName} {year} · nilai dalam {displayCurrency}. Ringkasan pendapatan &amp; biaya per akun.</Hint>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="table-wrap">
+          <table className="data-table">
             <tbody>
               {detail.soaBlocks.map((blk) => (
                 <Fragment key={blk.name}>
-                  <tr className="border-b border-line">
-                    <td colSpan={3} className="pt-3 pb-1 font-bold text-navy text-[12px] uppercase tracking-wide">{blk.name}</td>
+                  <tr className="dt-group">
+                    <td colSpan={3}>{blk.name}</td>
                   </tr>
                   {blk.cats.map((c) => (
-                    <tr key={`${c.code}-${c.name}`} className="border-b border-line/60">
+                    <tr key={`${c.code}-${c.name}`}>
                       <td className="py-1.5 pl-4 pr-2 font-mono text-ink-3 w-[70px] text-[12px]">{c.code ?? ""}</td>
                       <td className="py-1.5 px-2">{c.name}</td>
                       <td className="py-1.5 px-2 text-right tabular-nums">{displayCurrency} {cellMoney(c.total)}</td>
                     </tr>
                   ))}
-                  <tr className={blk.kind === "revenue" ? "bg-good/10" : "bg-bad/10"}>
+                  <tr className="dt-total">
                     <td colSpan={2} className="py-2 px-2 font-bold">Total {blk.name}</td>
                     <td className="py-2 px-2 text-right font-bold tabular-nums">{displayCurrency} {money(blk.subtotal)}</td>
                   </tr>
                 </Fragment>
               ))}
-              <tr className="border-t-2 border-ink/30">
+              <tr className="dt-total">
                 <td colSpan={2} className="py-3 px-2 font-bold text-[14px]">
                   Net: Income Gain / (Loss)
                 </td>
@@ -113,20 +150,20 @@ export default async function FiskalBulanPage({
 
       {/* ── General Ledger ── */}
       <div className="card">
-        <h2 className="font-serif text-lg text-navy mb-1">General Ledger</h2>
-        <p className="text-[11px] text-ink-3 mb-4">{detail.monthName} {year} · Nilai dalam {displayCurrency}</p>
+        <h2 className="text-lg font-bold text-neutral-900">General Ledger</h2>
+        <Hint className="mb-4">{detail.monthName} {year} · nilai dalam {displayCurrency}. Daftar transaksi per akun.</Hint>
 
         <div className="space-y-5">
           {detail.ledger.map((acc) => (
             <div key={`${acc.code}-${acc.name}`}>
               <div className="flex items-center gap-2 mb-1">
-                <span className="font-mono font-bold text-navy text-[13px]">{acc.code ?? ""}</span>
+                {acc.code && <span className="rounded-md bg-gradient-to-br from-brand-50 to-brand-100 px-1.5 py-0.5 font-mono text-[12px] font-bold text-brand-700">{acc.code}</span>}
                 <span className="font-bold text-[13px]">{acc.name}</span>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-[12px] border border-line">
+              <div className="table-wrap">
+                <table className="data-table data-table-sm">
                   <thead>
-                    <tr className="bg-cream text-ink-3 text-[10px] uppercase tracking-wide">
+                    <tr>
                       <th className="text-left py-1.5 px-2 w-[90px]">Tanggal</th>
                       <th className="text-left py-1.5 px-2">Item Description</th>
                       <th className="text-right py-1.5 px-2 w-[120px]">Expenses</th>
@@ -136,10 +173,10 @@ export default async function FiskalBulanPage({
                   </thead>
                   <tbody>
                     {acc.txns.length === 0 && (
-                      <tr><td colSpan={5} className="py-2 px-2 text-center text-ink-3 italic">— tidak ada transaksi —</td></tr>
+                      <tr><td colSpan={5} className="py-2 px-2 text-center text-ink-3 italic">Tidak ada transaksi di bulan ini</td></tr>
                     )}
                     {acc.txns.map((t, i) => (
-                      <tr key={i} className="border-t border-line/60">
+                      <tr key={i}>
                         <td className="py-1.5 px-2 text-ink-2">{t.date}</td>
                         <td className="py-1.5 px-2">{t.desc}</td>
                         <td className="py-1.5 px-2 text-right tabular-nums">{t.expense ? money(t.expense) : ""}</td>
@@ -147,7 +184,7 @@ export default async function FiskalBulanPage({
                         <td className="py-1.5 px-2 text-right tabular-nums">{money(t.balance)}</td>
                       </tr>
                     ))}
-                    <tr className="border-t border-ink/20 bg-cream/60 font-semibold">
+                    <tr className="dt-total">
                       <td colSpan={2} className="py-1.5 px-2 text-right">Total</td>
                       <td className="py-1.5 px-2 text-right tabular-nums">{cellMoney(acc.totExpense)}</td>
                       <td className="py-1.5 px-2 text-right tabular-nums">{cellMoney(acc.totIncome)}</td>

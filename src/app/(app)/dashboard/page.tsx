@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Topbar } from "@/components/topbar";
+import { PageHelp, Hint, EmptyState } from "@/components/page-help";
+import { Upload, Wallet, Settings2, FileBarChart } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
 import { formatMoney, formatDateTime } from "@/lib/format";
@@ -161,14 +163,35 @@ export default async function DashboardPage() {
     <>
       <Topbar title="Dashboard" role={session.role} subtitle={subtitle} viewMode={viewMode} />
 
+      <PageHelp
+        intro={
+          <>
+            Ringkasan cepat keuangan <b>bulan ini</b>: total saldo semua rekening, uang masuk, dan uang keluar.
+            Angka diperbarui setiap kali mutasi rekening di-upload di menu <b>Upload</b>.
+          </>
+        }
+        steps={[
+          <>Upload file mutasi rekening bank lewat tombol <b>Upload Mutasi</b>.</>,
+          <>Setelah dikonfirmasi, saldo dan arus kas di halaman ini langsung ikut berubah.</>,
+          <>Klik <b>Lihat laporan</b> di baris cabang untuk melihat rincian per kategori.</>,
+          <>Tombol <b>USD / Mata uang asli</b> di kanan atas mengubah semua angka ke Dolar atau kembali ke mata uang rekening.</>,
+        ]}
+        terms={[
+          { term: "Total saldo", desc: "saldo terakhir dari semua rekening aktif (diambil dari mutasi terakhir yang di-upload)." },
+          { term: "Masuk / Keluar bulan ini", desc: "jumlah uang yang masuk / keluar sejak tanggal 1 bulan ini." },
+          { term: "Selisih bulan ini", desc: "uang masuk dikurangi uang keluar. Hijau = surplus, merah = defisit." },
+          { term: "Tipe Dana", desc: "kelompok penggunaan dana di cabang (mis. Umum, Pembangunan, Misi)." },
+        ]}
+      />
+
       {/* Stat cards per currency */}
       {totals.length === 0 && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5 mb-5">
           {[
-            { label: "TOTAL SALDO", value: "Rp 0", cls: "" },
-            { label: "PEMASUKAN BULAN INI", value: "Rp 0", cls: "text-good" },
-            { label: "PENGELUARAN BULAN INI", value: "Rp 0", cls: "text-bad" },
-            { label: "SALDO BERSIH", value: "Rp 0", cls: "text-brand-orange" },
+            { label: "Total saldo", value: "Rp 0", cls: "" },
+            { label: "Masuk bulan ini", value: "Rp 0", cls: "text-good" },
+            { label: "Keluar bulan ini", value: "Rp 0", cls: "text-bad" },
+            { label: "Selisih bulan ini", value: "Rp 0", cls: "text-brand-orange" },
           ].map((s) => (
             <div key={s.label} className="stat-card">
               <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">{s.label}</div>
@@ -190,34 +213,34 @@ export default async function DashboardPage() {
             )}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
               <div className="stat-card">
-                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">TOTAL SALDO</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Total saldo</div>
                 <div className="text-[22px] font-bold leading-none">
                   {fmt(t.total_balance, t.currency)}
                 </div>
                 <div className="text-[11px] text-ink-3 mt-1.5">semua rekening aktif</div>
               </div>
               <div className="stat-card">
-                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">PEMASUKAN BULAN INI</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Masuk bulan ini</div>
                 <div className="text-[22px] font-bold leading-none text-good">
                   {fmt(t.month_in, t.currency)}
                 </div>
-                <div className="text-[11px] text-ink-3 mt-1.5">{t.tx_count} transaksi</div>
+                <div className="text-[11px] text-ink-3 mt-1.5">dari {t.tx_count} transaksi</div>
               </div>
               <div className="stat-card">
-                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">PENGELUARAN BULAN INI</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Keluar bulan ini</div>
                 <div className="text-[22px] font-bold leading-none text-bad">
                   {fmt(t.month_out, t.currency)}
                 </div>
-                <div className="text-[11px] text-ink-3 mt-1.5">{t.tx_count} transaksi total</div>
+                <div className="text-[11px] text-ink-3 mt-1.5">dari {t.tx_count} transaksi</div>
               </div>
               <div className="stat-card">
-                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">SALDO BERSIH BULAN INI</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Selisih bulan ini</div>
                 <div className={`text-[22px] font-bold leading-none ${
                   net >= 0 ? "text-good" : "text-bad"
                 }`}>
                   {net >= 0 ? "+" : ""}{fmt(net, t.currency)}
                 </div>
-                <div className="text-[11px] text-ink-3 mt-1.5">in − out</div>
+                <div className="text-[11px] text-ink-3 mt-1.5">masuk − keluar</div>
               </div>
             </div>
           </div>
@@ -226,34 +249,46 @@ export default async function DashboardPage() {
 
       {/* Per Cabang */}
       <div className="card mb-4">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold text-[14px]">
-            {session.role === "global" ? "Per Cabang" : "Rekening Cabang Anda"}
-          </h3>
-          <Link href="/upload" className="btn btn-gold btn-sm">+ Upload Mutasi</Link>
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+          <div>
+            <h3 className="font-semibold text-[15px] text-neutral-900">
+              {session.role === "global" ? "Saldo per cabang" : "Saldo rekening cabang Anda"}
+            </h3>
+            <Hint className="mt-0.5">Satu baris = satu cabang untuk satu mata uang. Angka masuk/keluar dihitung dari tanggal 1 bulan ini.</Hint>
+          </div>
+          <Link href="/upload" className="btn btn-gold btn-sm"><Upload className="h-4 w-4" aria-hidden />Upload Mutasi</Link>
         </div>
 
         {!hasAnyData ? (
-          <p className="text-[12px] text-ink-3 text-center py-6">
-            Belum ada rekening / data. Mulai dengan <Link href="/cabang" className="text-info underline">tambah rekening</Link> + upload mutasi.
-          </p>
+          <EmptyState
+            icon={<Wallet className="h-6 w-6" aria-hidden />}
+            title="Belum ada data rekening"
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link href="/cabang" className="btn btn-outline btn-sm"><Settings2 className="h-4 w-4" aria-hidden />Atur rekening</Link>
+                <Link href="/upload" className="btn btn-gold btn-sm"><Upload className="h-4 w-4" aria-hidden />Upload Mutasi</Link>
+              </div>
+            }
+          >
+            Langkah pertama: daftarkan rekening bank cabang di <b>Pengaturan → Kelola Cabang</b>, lalu upload file mutasi rekening.
+          </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+          <div className="table-wrap">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-line">
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cabang</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cur</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Saldo</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Bulan In</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Bulan Out</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Rek.</th>
+                <tr>
+                  <th className="text-left">Cabang</th>
+                  <th className="text-left">Mata uang</th>
+                  <th className="text-right">Saldo</th>
+                  <th className="text-right">Masuk bln ini</th>
+                  <th className="text-right">Keluar bln ini</th>
+                  <th className="text-right">Jumlah rekening</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={`${r.branch_id}-${r.currency}`} className="border-b border-line hover:bg-cream">
+                  <tr key={`${r.branch_id}-${r.currency}`} >
                     <td className="py-2.5 px-2 font-medium">
                       {r.branch_name}{" "}
                       <span className="text-[10px] text-ink-3 font-normal">({r.branch_code})</span>
@@ -273,9 +308,9 @@ export default async function DashboardPage() {
                       {session.role === "global" && (
                         <Link
                           href={`/laporan?branch_id=${r.branch_id}`}
-                          className="btn btn-outline btn-sm"
+                          className="btn btn-outline btn-sm whitespace-nowrap"
                         >
-                          Laporan
+                          <FileBarChart className="h-3.5 w-3.5" aria-hidden />Lihat laporan
                         </Link>
                       )}
                     </td>
@@ -292,26 +327,27 @@ export default async function DashboardPage() {
         <div className="card">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h3 className="font-semibold text-[14px]">Per Tipe Dana</h3>
-              <p className="text-[11px] text-ink-3 mt-0.5">
-                Breakdown saldo + arus kas bulan ini per Tipe Dana di setiap cabang
-              </p>
+              <h3 className="font-semibold text-[15px] text-neutral-900">Saldo per Tipe Dana</h3>
+              <Hint className="mt-0.5">
+                Rincian saldo dan uang masuk/keluar bulan ini untuk tiap kelompok dana di setiap cabang.
+                Tombol <b>Kelola</b> membuka pengaturan rekening di kelompok dana tersebut.
+              </Hint>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+          <div className="table-wrap">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-line">
+                <tr>
                   {session.role === "global" && (
-                    <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cabang</th>
+                    <th className="text-left">Cabang</th>
                   )}
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tipe Dana</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cur</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Saldo</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Bulan In</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Bulan Out</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Sub / Rek.</th>
+                  <th className="text-left">Tipe Dana</th>
+                  <th className="text-left">Mata uang</th>
+                  <th className="text-right">Saldo</th>
+                  <th className="text-right">Masuk bln ini</th>
+                  <th className="text-right">Keluar bln ini</th>
+                  <th className="text-right">Isi</th>
                   <th></th>
                 </tr>
               </thead>
@@ -322,8 +358,8 @@ export default async function DashboardPage() {
                   return (
                     <tr
                       key={`${s.branch_id}-${s.segment_id}-${s.currency}`}
-                      className={`border-b border-line hover:bg-cream ${
-                        isBranchBoundary ? "border-t-2 border-t-brand-orange/20" : ""
+                      className={`${
+                        isBranchBoundary ? "dt-branch-start" : ""
                       }`}
                     >
                       {session.role === "global" && (
@@ -345,15 +381,15 @@ export default async function DashboardPage() {
                         {fmt(s.month_out, s.currency)}
                       </td>
                       <td className="py-2 px-2 text-right text-ink-2 text-[11px]">
-                        {s.sub_count} sub · {s.account_count} rek
+                        {s.sub_count} sub-kelompok · {s.account_count} rekening
                       </td>
                       <td className="py-2 px-2 text-right">
                         {session.role === "global" && (
                           <Link
                             href={`/cabang/${s.branch_id}/tipe-dana/${s.segment_id}`}
-                            className="btn btn-outline btn-sm"
+                            className="btn btn-outline btn-sm whitespace-nowrap"
                           >
-                            Kelola
+                            <Settings2 className="h-3.5 w-3.5" aria-hidden />Kelola
                           </Link>
                         )}
                       </td>

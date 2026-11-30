@@ -59,7 +59,7 @@
 .ecc-dock-popover { animation: eccDockPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 @layer components {
-  .chip { @apply inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold; }
+  .chip { @apply inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-semibold; }
   .chip-green  { @apply bg-green-50 text-green-700; }
   .chip-red    { @apply bg-red-50 text-red-700; }
   .chip-blue   { @apply bg-blue-50 text-blue-700; }
@@ -228,6 +228,58 @@
   .fiskal-report td:nth-child(2) { width: 16% !important; }
 }
 
+/* ── Data table — gaya ECC Portal (components/crud/data-table.tsx) ──
+   Pakai: <div class="table-wrap"><table class="data-table">…
+   Selektor bertingkat (spesifisitas > utilitas Tailwind) supaya padding,
+   header, garis & hover seragam di semua halaman tanpa mengubah tiap sel. */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5e5e5;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+.data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.data-table thead th {
+  background: #fafafa;
+  color: #525252;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e5e5;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.data-table tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover > td { background-color: #fafafa; }
+.data-table tfoot td, .data-table tr.dt-total td {
+  background: #fafafa; font-weight: 600; border-top: 1px solid #e5e5e5; padding: 10px 12px;
+}
+.data-table tr.dt-group td {
+  background-image: linear-gradient(90deg, #ffedd5 0%, #fff7ed 45%, #ffffff 100%);
+  color: #c2410c; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  padding-top: 8px; padding-bottom: 8px;
+}
+.data-table tr.dt-branch-start > td { border-top: 2px solid #fed7aa; }
+.data-table .dt-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table-sm thead th { padding: 8px 10px; }
+.data-table-sm tbody td { padding: 7px 10px; font-size: 12px; }
+/* Header lengket untuk tabel yang bisa di-scroll vertikal */
+.data-table-sticky thead th { position: sticky; top: 0; z-index: 5; }
+/* Tombol ikon aksi di baris tabel */
+.dt-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 0.5rem; padding: 6px; color: #525252; transition: background-color .15s, color .15s;
+}
+.dt-action:hover { background: #fff7ed; color: #ea580c; }
+.dt-action-danger:hover { background: #fef2f2; color: #dc2626; }
+@media print {
+  .table-wrap { border: 0 !important; overflow: visible !important; }
+  .data-table thead th { background: #fff !important; }
+}
+
 /* Print-only elements di-hide di layar normal */
 .print-only { display: none; }
 
@@ -236,13 +288,13 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* ── Laporan Fiskal: garis pemisah antar kolom di layar ── */
-.fiskal-report table { border-collapse: collapse; }
-.fiskal-report table th,
-.fiskal-report table td {
+.fiskal-report table:not(.data-table) { border-collapse: collapse; }
+.fiskal-report table:not(.data-table) th,
+.fiskal-report table:not(.data-table) td {
   border-right: 1px solid #e5e5e5;
 }
-.fiskal-report table th:first-child,
-.fiskal-report table td:first-child {
+.fiskal-report table:not(.data-table) th:first-child,
+.fiskal-report table:not(.data-table) td:first-child {
   border-left: 1px solid #e5e5e5;
 }
 
@@ -295,3 +347,6 @@
     line-height: 1.2;
   }
 }
+
+/* Hover baris Laporan Fiskal termasuk kolom beku (latar opaque) */
+.fiskal-matrix tbody tr:not(.fm-grp):hover > td { background-color: #fafafa; }

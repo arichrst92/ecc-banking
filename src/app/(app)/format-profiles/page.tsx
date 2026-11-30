@@ -1,4 +1,5 @@
-import { AlertTriangle, Bot } from "lucide-react";
+import { AlertTriangle, Bot, Eye, FileCog, Power, PowerOff, Trash2 } from "lucide-react";
+import { PageHelp, EmptyState } from "@/components/page-help";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
@@ -45,54 +46,62 @@ export default async function FormatProfilesPage({
       <Topbar
         title="Kelola Format Parser"
         role={session.role}
-        subtitle={`${profiles.length} profile · ${profiles.filter(p => p.status === "active").length} active · LLM total cost: $${totalCost.toFixed(4)}`}
+        subtitle={`${profiles.length} format bank · ${profiles.filter(p => p.status === "active").length} aktif · biaya AI total $${totalCost.toFixed(4)}`}
       />
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
+        <div className="card bg-red-50 border-red-200 mb-4">
           <p className="text-[12px] text-bad-2">{searchParams.err}</p>
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
+        <div className="card bg-green-50 border-green-200 mb-4">
           <p className="text-[12px] text-good">{searchParams.msg}</p>
         </div>
       )}
 
-      <div className="card mb-4 bg-[#eef3fd] border-[#c5d4f7]">
-        <h3 className="font-semibold text-[13px] text-info mb-1.5">Bagaimana ini bekerja?</h3>
-        <p className="text-[12px] text-ink-2 leading-relaxed">
-          Saat user upload file dengan format tidak dikenal, sistem analisa via Claude API
-          dan otomatis generate profile parser. Profile yang sudah ter-create akan dipakai
-          untuk upload berikutnya dengan format sama — instant + gratis. Profile bisa
-          di-disable kalau hasil parse tidak akurat.
-        </p>
-        <p className="text-[11px] text-ink-3 mt-2">
-          <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Hati-hati edit JSON config — pattern salah bisa break parser. Backup config
-          sebelum edit besar.
-        </p>
-      </div>
+      <PageHelp
+        intro={
+          <>
+            Setiap bank punya bentuk file mutasi yang berbeda. Halaman ini berisi daftar <b>format bank</b> yang sudah dikenali sistem.
+            Format baru dipelajari <b>otomatis oleh AI</b> saat pertama kali di-upload, lalu dipakai ulang untuk upload berikutnya (cepat &amp; tanpa biaya).
+          </>
+        }
+        terms={[
+          { term: "Aktif", desc: "format ini dipakai untuk membaca file yang bentuknya sama." },
+          { term: "Nonaktif", desc: "tidak dipakai; file dengan bentuk ini akan dipelajari ulang oleh AI." },
+          { term: "Perlu ditinjau", desc: "format baru yang sebaiknya dicek hasil bacanya." },
+          { term: "Dibuat oleh", desc: "AI (otomatis), Manual (diatur admin), atau Bawaan (sudah ada sejak awal)." },
+          { term: "Biaya AI", desc: "biaya sekali saat AI mempelajari format tersebut." },
+        ]}
+        tips={[
+          <>Jika hasil baca suatu bank sering salah, klik <b>Nonaktifkan</b> — upload berikutnya akan dipelajari ulang.</>,
+          <><AlertTriangle className="mr-1 inline-block h-3.5 w-3.5 align-[-2px] text-amber-600" aria-hidden />Halaman ini untuk admin teknis. Pengguna biasa tidak perlu mengubah apa pun di sini.</>,
+        ]}
+      />
 
       {profiles.length === 0 ? (
-        <div className="card text-center py-8">
-          <p className="text-[12px] text-ink-3">
-            Belum ada format profile. Upload file dengan format unknown via{" "}
-            <Link href="/upload" className="text-info underline">Upload Mutasi</Link>{" "}
-            — sistem akan auto-generate profile.
-          </p>
+        <div className="card">
+          <EmptyState
+            icon={<FileCog className="h-6 w-6" aria-hidden />}
+            title="Belum ada format bank"
+            action={<Link href="/upload" className="btn btn-gold btn-sm">Upload Mutasi</Link>}
+          >
+            Format akan muncul otomatis setelah file mutasi dari bank baru di-upload.
+          </EmptyState>
         </div>
       ) : (
         <div className="card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-[12px]">
+          <div className="table-wrap">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-line">
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama Profile</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Source</th>
-                  <th className="text-center py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Status</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Pemakaian</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Cost LLM</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Terakhir</th>
+                <tr>
+                  <th className="text-left">Nama format</th>
+                  <th className="text-left">Dibuat oleh</th>
+                  <th className="text-center">Status</th>
+                  <th className="text-right">Pemakaian</th>
+                  <th className="text-right">Biaya AI</th>
+                  <th className="text-left">Terakhir dipakai</th>
                   <th></th>
                 </tr>
               </thead>
@@ -102,7 +111,7 @@ export default async function FormatProfilesPage({
                     ? (p.success_count / p.upload_count * 100).toFixed(0)
                     : "—";
                   return (
-                    <tr key={p.id} className="border-b border-line hover:bg-cream">
+                    <tr key={p.id}>
                       <td className="py-2.5 px-2">
                         <div className="font-medium">{p.name}</div>
                         {p.bank_hint && (
@@ -111,11 +120,11 @@ export default async function FormatProfilesPage({
                       </td>
                       <td className="py-2.5 px-2">
                         {p.created_by === "llm" ? (
-                          <span className="chip chip-purple"><Bot className="mr-0.5 inline-block h-3 w-3 align-[-2px]" aria-hidden />AI ({p.llm_model?.slice(0, 14) ?? "—"})</span>
+                          <span className="chip chip-purple" title={p.llm_model ?? undefined}><Bot className="mr-0.5 inline-block h-3 w-3 align-[-2px]" aria-hidden />AI</span>
                         ) : p.created_by === "manual" ? (
                           <span className="chip chip-blue">Manual</span>
                         ) : (
-                          <span className="chip chip-gray">Seed</span>
+                          <span className="chip chip-gray">Bawaan</span>
                         )}
                       </td>
                       <td className="py-2.5 px-2 text-center">
@@ -128,7 +137,7 @@ export default async function FormatProfilesPage({
                               : "chip-gray"
                           }`}
                         >
-                          {p.status}
+                          {p.status === "active" ? "Aktif" : p.status === "pending_review" ? "Perlu ditinjau" : "Nonaktif"}
                         </span>
                       </td>
                       <td className="py-2.5 px-2 text-right">
@@ -146,28 +155,28 @@ export default async function FormatProfilesPage({
                         {p.last_used_at ? formatDateTime(p.last_used_at) : "belum dipakai"}
                       </td>
                       <td className="py-2.5 px-2 text-right">
-                        <div className="inline-flex gap-1.5">
+                        <div className="inline-flex items-center gap-1.5">
                           <Link
                             href={`/format-profiles/${p.id}`}
                             className="btn btn-outline btn-sm"
                           >
-                            Detail
+                            <Eye className="h-3.5 w-3.5" aria-hidden />Detail
                           </Link>
                           {p.status === "active" ? (
                             <form action={toggleProfileStatusAction.bind(null, p.id, "disabled")} className="inline">
                               <LoadingButton
                                 variant="outline"
                                 size="sm"
-                                loadingText="..."
-                                confirm={`Disable profile "${p.name}"?\n\nUpload format ini akan fallback ke LLM lagi (cost + latency).`}
+                                loadingText="Memproses..."
+                                confirm={`Nonaktifkan format "${p.name}"?\n\nFile berikutnya dengan bentuk ini akan dipelajari ulang oleh AI (lebih lama & ada biaya kecil).`}
                               >
-                                Disable
+                                <PowerOff className="h-3.5 w-3.5" aria-hidden />Nonaktifkan
                               </LoadingButton>
                             </form>
                           ) : (
                             <form action={toggleProfileStatusAction.bind(null, p.id, "active")} className="inline">
-                              <LoadingButton variant="success" size="sm" loadingText="...">
-                                Aktifkan
+                              <LoadingButton variant="success" size="sm" loadingText="Memproses...">
+                                <Power className="h-3.5 w-3.5" aria-hidden />Aktifkan
                               </LoadingButton>
                             </form>
                           )}
@@ -177,14 +186,14 @@ export default async function FormatProfilesPage({
                               size="sm"
                               loadingText="Menghapus..."
                               confirm={
-                                `Hapus profile "${p.name}" PERMANEN?\n\n` +
+                                `Hapus format "${p.name}" secara permanen?\n\n` +
                                 (p.upload_count > 0
-                                  ? `Profile ini sudah dipakai ${p.upload_count}× upload. Upload history TIDAK terhapus, tapi kolom referensi profile-nya akan jadi NULL.\n\n`
+                                  ? `Format ini sudah dipakai ${p.upload_count}× upload. Riwayat upload dan transaksinya TIDAK terhapus.\n\n`
                                   : "") +
-                                `Aksi ini tidak bisa di-undo. Lanjut?`
+                                `Tindakan ini tidak bisa dibatalkan. Lanjutkan?`
                               }
                             >
-                              Hapus
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden />Hapus
                             </LoadingButton>
                           </form>
                         </div>

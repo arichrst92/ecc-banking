@@ -1,4 +1,5 @@
-import { Archive, CheckCircle2, Eye, FileText, RotateCcw } from "lucide-react";
+import { Archive, CheckCircle2, Eye, FileText, RotateCcw, SearchCheck, Inbox } from "lucide-react";
+import { PageHelp, Hint, EmptyState } from "@/components/page-help";
 import Link from "next/link";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -97,36 +98,63 @@ export default async function UploadPage({
       <Topbar
         title="Upload Mutasi"
         role={session.role}
-        subtitle="Pilih file mutasi rekening (CSV atau PDF e-statement). Format baru dipelajari otomatis."
+        subtitle="Masukkan file mutasi rekening dari bank supaya transaksi tercatat otomatis."
+      />
+
+      <PageHelp
+        intro={
+          <>
+            Di sini Anda memasukkan <b>file mutasi rekening</b> (download dari internet banking, format CSV atau PDF e-statement).
+            Sistem membaca isinya, mengenali rekeningnya, lalu menampilkan <b>pratinjau</b> sebelum transaksi disimpan.
+          </>
+        }
+        steps={[
+          <>Download mutasi rekening dari internet banking (CSV atau PDF e-statement).</>,
+          <>Klik kotak bergaris putus-putus di bawah, pilih file-nya, lalu klik <b>Baca file &amp; lihat pratinjau</b>.</>,
+          <>Tunggu sampai selesai (beberapa detik; format bank baru bisa sampai 1 menit).</>,
+          <>Periksa pratinjau: rekening tujuan, saldo awal/akhir, dan daftar transaksi. Jika sudah benar, klik <b>Konfirmasi</b>.</>,
+          <>Upload yang belum dikonfirmasi muncul dengan label <b>Perlu ditinjau</b> — klik <b>Tinjau</b> untuk melanjutkan.</>,
+        ]}
+        terms={[
+          { term: "Tersimpan", desc: "transaksi sudah masuk ke laporan." },
+          { term: "Perlu ditinjau", desc: "file sudah dibaca tapi belum dikonfirmasi; belum masuk laporan." },
+          { term: "Gagal", desc: "file tidak bisa dibaca. Cek format file lalu coba lagi." },
+          { term: "Duplikat", desc: "transaksi yang sudah pernah di-upload sebelumnya — otomatis dilewati, tidak tercatat dua kali." },
+          { term: "Arsipkan", desc: "menyembunyikan upload beserta transaksinya dari laporan. Bisa dipulihkan kapan saja." },
+        ]}
+        tips={[
+          <>File yang sama boleh di-upload ulang — transaksi yang sudah ada tidak akan dobel.</>,
+          <>Salah upload? Gunakan <b>Arsipkan</b>, bukan dibiarkan; data tetap aman di menu Arsip.</>,
+        ]}
       />
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
+        <div className="card bg-red-50 border-red-200 mb-4">
           <p className="text-[12px] text-bad-2">{searchParams.err}</p>
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
+        <div className="card bg-green-50 border-green-200 mb-4">
           <p className="text-[12px] text-good">{searchParams.msg}</p>
         </div>
       )}
 
       <div className="card mb-5">
-        <h3 className="font-semibold text-[14px] mb-2">Upload File Mutasi</h3>
-        <p className="text-[12px] text-ink-3 mb-4">
-          Drag-drop atau klik untuk pilih file. Sistem akan deteksi nomor rekening dari isi file
-          dan tampilkan preview sebelum simpan.
-        </p>
+        <h3 className="font-semibold text-[15px] text-neutral-900 mb-1">Upload file mutasi</h3>
+        <Hint className="mb-4">
+          Klik kotak di bawah (atau seret file ke sana). Nomor rekening dikenali otomatis dari isi file,
+          dan Anda akan melihat pratinjau dulu sebelum disimpan.
+        </Hint>
 
         <form action={uploadFileAction} className="space-y-3">
           <FormPendingOverlay
             title="Memproses File Mutasi"
             steps={[
-              "Parse struktur file mutasi",
-              "Deteksi format (AI bootstrap kalau format baru)",
-              "Simpan ke database",
+              "Membaca isi file mutasi",
+              "Mengenali format bank (format baru dipelajari otomatis)",
+              "Menyiapkan pratinjau",
             ]}
-            estimate="Estimasi 10–90 detik. Format baru perlu LLM analisa (~30-60 detik). Format dikenal langsung ~3-5 detik."
+            estimate="Biasanya 3–5 detik. Jika format bank baru pertama kali, bisa 30–60 detik — jangan tutup halaman."
           />
           <label
             htmlFor="file-input"
@@ -156,17 +184,16 @@ export default async function UploadPage({
           <div className="flex justify-end gap-2">
             <LoadingButton
               variant="gold"
-              loadingText="Memproses... (parse + AI categorize)"
+              loadingText="Membaca file..."
             >
-              Deteksi &amp; Preview
+              Baca file &amp; lihat pratinjau
             </LoadingButton>
           </div>
           <p className="text-[11px] text-ink-3 text-center">
-            Format baru memakan waktu 10–30 detik (LLM analisa struktur + klasifikasi kategori).
-            Format yang sudah dikenal: ~3-5 detik.
+            Bank yang sudah pernah di-upload: sekitar 3–5 detik. Bank/format baru: 10–60 detik karena sistem mempelajari formatnya dulu.
           </p>
           <p className="text-[11px] text-ink-3 text-center">
-            Untuk PDF, gunakan e-statement asli hasil download dari internet banking.
+            Untuk PDF, gunakan e-statement asli hasil download dari internet banking (bukan hasil scan/foto).
             Hasil scan atau foto belum didukung.
           </p>
 
@@ -201,7 +228,10 @@ export default async function UploadPage({
 
       <div className="card">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold text-[14px]">{showArchived ? "Arsip Upload per Cabang" : "Upload per Cabang"}</h3>
+          <div>
+            <h3 className="font-semibold text-[15px] text-neutral-900">{showArchived ? "Arsip upload per cabang" : "Riwayat upload per cabang"}</h3>
+            <Hint className="mt-0.5">Klik nama cabang untuk membuka/menutup daftarnya. Tombol di kolom kanan untuk meninjau, melihat transaksi, atau mengarsipkan.</Hint>
+          </div>
           <Link href={showArchived ? "/upload" : "/upload?arsip=1"} className="btn btn-outline btn-sm">
             {showArchived ? "← Upload aktif" : (<><Archive className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Lihat Arsip</>)}
           </Link>
@@ -212,7 +242,9 @@ export default async function UploadPage({
           </p>
         )}
         {recent.length === 0 ? (
-          <p className="text-[12px] text-ink-3">{showArchived ? "Arsip kosong." : "Belum ada upload."}</p>
+          <EmptyState icon={<Inbox className="h-6 w-6" aria-hidden />} title={showArchived ? "Arsip kosong" : "Belum ada upload"}>
+            {showArchived ? "Belum ada upload yang diarsipkan." : "Upload file mutasi pertama Anda lewat kotak di atas."}
+          </EmptyState>
         ) : (
           <div className="space-y-3">
             {groups.map((g) => (
@@ -227,34 +259,28 @@ export default async function UploadPage({
                     <span>{g.total} upload</span>
                   </span>
                 </summary>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-[12px]">
+                <div className="overflow-x-auto border-t border-neutral-200 bg-white">
+                  <table className="data-table">
                     <thead>
-                      <tr className="border-b border-line">
-                        <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Waktu</th>
-                        <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Path Akun</th>
-                        <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">File</th>
-                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Saldo Awal → Akhir</th>
-                        <th className="text-center py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Status</th>
-                        <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Trx</th>
+                      <tr>
+                        <th className="text-left">Waktu</th>
+                        <th className="text-left">Rekening</th>
+                        <th className="text-left">File</th>
+                        <th className="text-right">Saldo awal → akhir</th>
+                        <th className="text-center">Status</th>
+                        <th className="text-right">Transaksi</th>
                         <th></th>
                       </tr>
                     </thead>
                     <tbody>
                       {g.rows.map((r) => (
-                        <tr key={r.id} className="border-b border-line hover:bg-cream">
+                        <tr key={r.id}>
                           <td className="py-2.5 px-2 text-ink-3 whitespace-nowrap">{formatDateTime(r.uploaded_at)}</td>
                           <td className="py-2.5 px-2 text-[11px]">
-                            <div className="text-ink-2 leading-tight">
-                              <span className="text-ink-3">›</span> {r.segment_name}
+                            <div className="whitespace-nowrap text-[12px] font-medium text-neutral-900">{r.bank} ••{r.account_number.slice(-4)}</div>
+                            <div className="leading-tight text-neutral-500" title={`${r.segment_name} › ${r.sub_name}`}>
+                              {r.segment_name}{r.sub_name !== r.segment_name ? ` › ${r.sub_name}` : ""} · {r.account_purpose} · {r.currency}
                             </div>
-                            <div className="text-ink-2 leading-tight">
-                              <span className="text-ink-3">›</span> {r.sub_name}
-                            </div>
-                            <div className="text-ink-2 leading-tight font-medium">
-                              <span className="text-ink-3">›</span> {r.bank} {r.account_number.slice(-4)}
-                            </div>
-                            <div className="text-[10px] text-ink-3 italic">{r.account_purpose} · {r.currency}</div>
                           </td>
                           <td className="py-2.5 px-2 text-ink-2 text-[11px]">
                             <div>{r.filename}</div>
@@ -276,29 +302,29 @@ export default async function UploadPage({
                                   : "chip-red"
                               }`}
                             >
-                              {r.status}
+                              {r.status === "success" ? "Tersimpan" : r.status === "pending" ? "Perlu ditinjau" : r.status === "processing" ? (r.stuck ? "Macet" : "Diproses") : "Gagal"}
                             </span>
                             {r.archived_at && <div className="mt-1"><span className="chip chip-gray">diarsipkan</span></div>}
                           </td>
                           <td className="py-2.5 px-2 text-right">
                             <div className="font-semibold">{r.tx_inserted}</div>
                             {r.tx_duplicates > 0 && (
-                              <div className="text-[10px] text-ink-3">+{r.tx_duplicates} dup</div>
+                              <div className="text-[10px] text-ink-3">{r.tx_duplicates} duplikat dilewati</div>
                             )}
                           </td>
                           <td className="py-2.5 px-2 text-right">
-                            <div className="inline-flex gap-1.5">
+                            <div className="inline-flex items-center gap-1.5">
                               {r.status === "pending" && (
-                                <Link href={`/upload/${r.id}`} className="btn btn-outline btn-sm">
-                                  Review
+                                <Link href={`/upload/${r.id}`} className="btn btn-gold btn-sm whitespace-nowrap">
+                                  <SearchCheck className="h-3.5 w-3.5" aria-hidden />Tinjau
                                 </Link>
                               )}
                               {r.status === "success" && r.tx_inserted > 0 && !r.archived_at && (
                                 <Link
                                   href={`/transaksi?upload_id=${r.id}`}
-                                  className="btn btn-primary btn-sm"
+                                  className="btn btn-outline btn-sm whitespace-nowrap"
                                 >
-                                  <Eye className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Lihat Transaksi
+                                  <Eye className="h-3.5 w-3.5" aria-hidden />Lihat transaksi
                                 </Link>
                               )}
                               {r.archived_at ? (

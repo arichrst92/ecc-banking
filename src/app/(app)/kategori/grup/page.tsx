@@ -2,6 +2,8 @@ import Link from "next/link";
 import { LoadingButton } from "@/components/loading-button";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
+import { PageHelp } from "@/components/page-help";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
 import type { CategoryGroup } from "@/lib/types";
@@ -40,29 +42,49 @@ export default async function GrupPage({
       <Topbar
         title="Grup Kategori"
         role={session.role}
-        subtitle="Pengelompokan kategori untuk Chart of Accounts & Laporan Fiskal."
+        subtitle="Kelompok besar yang menyusun Laporan Fiskal (mis. Revenue Accounts, Expenses)."
+      />
+
+      <PageHelp
+        intro={
+          <>
+            Grup menentukan <b>bagian</b> mana sebuah kategori muncul di Laporan Fiskal dan bagaimana dihitung.
+            Contoh: grup <b>Revenue Accounts</b> berisi semua kategori pemasukan.
+          </>
+        }
+        steps={[
+          <>Klik <b>Tambah grup</b>, isi nama, pilih jenis, dan urutan tampil.</>,
+          <>Masukkan kategori ke grup lewat menu <b>Kategori</b> → Ubah → pilih Grup.</>,
+        ]}
+        terms={[
+          { term: "Revenue", desc: "grup pendapatan — menambah surplus." },
+          { term: "Expense", desc: "grup biaya — mengurangi surplus." },
+          { term: "Lainnya", desc: "dihitung apa adanya (masuk − keluar)." },
+          { term: "Urutan", desc: "posisi grup di laporan; angka kecil tampil lebih atas." },
+        ]}
+        tips={[<>Menghapus grup tidak menghapus kategorinya — kategori hanya menjadi &ldquo;tanpa grup&rdquo;.</>]}
       />
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
+        <div className="card bg-red-50 border-red-200 mb-4">
           <p className="text-[12px] text-bad-2">{searchParams.err}</p>
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
+        <div className="card bg-green-50 border-green-200 mb-4">
           <p className="text-[12px] text-good">{searchParams.msg}</p>
         </div>
       )}
 
       <div className="mb-4 flex justify-between items-center">
-        <Link href="/kategori" className="btn btn-outline btn-sm">← Kategori</Link>
-        {!showForm && <Link href="/kategori/grup?show=form" className="btn btn-gold">+ Tambah Grup</Link>}
+        <Link href="/kategori" className="btn btn-outline btn-sm">← Kembali ke Kategori</Link>
+        {!showForm && <Link href="/kategori/grup?show=form" className="btn btn-gold"><Plus className="h-4 w-4" aria-hidden />Tambah grup</Link>}
       </div>
 
       {showForm && (
         <div className="card mb-4">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-[14px]">{isEdit ? "Edit Grup" : "Tambah Grup"}</h2>
+            <h2 className="font-semibold text-[14px]">{isEdit ? "Ubah grup" : "Tambah grup"}</h2>
             <Link href="/kategori/grup" className="btn btn-outline btn-sm">Batal</Link>
           </div>
           <form
@@ -78,43 +100,43 @@ export default async function GrupPage({
               <select name="kind" className="form-select" defaultValue={editing?.kind ?? "expense"}>
                 <option value="revenue">Revenue (pemasukan)</option>
                 <option value="expense">Expense (pengeluaran)</option>
-                <option value="other">Lainnya (net)</option>
+                <option value="other">Lainnya (masuk − keluar)</option>
               </select>
             </div>
             <div>
-              <label className="form-label">Urutan Tampil</label>
+              <label className="form-label">Urutan tampil (kecil = di atas)</label>
               <input name="display_order" type="number" min={0} max={9999} className="form-input" defaultValue={editing?.display_order ?? 100} required />
             </div>
             <div className="md:col-span-3 flex justify-end gap-2 pt-2">
               <Link href="/kategori/grup" className="btn btn-outline">Batal</Link>
-              <button type="submit" className="btn btn-primary">{isEdit ? "Simpan" : "Tambah"}</button>
+              <button type="submit" className="btn btn-primary">{isEdit ? "Simpan perubahan" : "Tambah grup"}</button>
             </div>
           </form>
         </div>
       )}
 
       <div className="card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="table-wrap">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-line">
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Jenis</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Urutan</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kategori</th>
-                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Aksi</th>
+              <tr>
+                <th className="text-left">Nama</th>
+                <th className="text-left">Jenis</th>
+                <th className="text-left">Urutan</th>
+                <th className="text-left">Jumlah kategori</th>
+                <th className="text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
               {groups.map((g) => (
-                <tr key={g.id} className="border-b border-line hover:bg-cream">
+                <tr key={g.id}>
                   <td className="py-2.5 px-2 font-medium">{g.name}</td>
-                  <td className="py-2.5 px-2 text-ink-2">{KIND_LABEL[g.kind] ?? g.kind}</td>
+                  <td className="py-2.5 px-2 text-ink-2"><span className={"chip " + (g.kind === "revenue" ? "chip-green" : g.kind === "expense" ? "chip-red" : "chip-gray")}>{KIND_LABEL[g.kind] ?? g.kind}</span></td>
                   <td className="py-2.5 px-2 text-ink-2">{g.display_order}</td>
                   <td className="py-2.5 px-2 text-ink-2">{g.cat_count}</td>
                   <td className="py-2.5 px-2 text-right">
-                    <div className="inline-flex gap-1.5">
-                      <Link href={`/kategori/grup?edit=${g.id}`} className="btn btn-outline btn-sm">Edit</Link>
+                    <div className="inline-flex items-center gap-1.5">
+                      <Link href={`/kategori/grup?edit=${g.id}`} className="btn btn-outline btn-sm"><Pencil className="h-3.5 w-3.5" aria-hidden />Ubah</Link>
                       <form action={deleteGroupAction.bind(null, g.id)} className="inline">
                         <LoadingButton
                           variant="danger"
@@ -122,7 +144,7 @@ export default async function GrupPage({
                           loadingText="Menghapus..."
                           confirm={`Hapus grup "${g.name}"?\n\n${g.cat_count} kategori di grup ini akan menjadi "tanpa grup" (kategorinya tidak terhapus).`}
                         >
-                          Hapus
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden />Hapus
                         </LoadingButton>
                       </form>
                     </div>
@@ -130,7 +152,7 @@ export default async function GrupPage({
                 </tr>
               ))}
               {groups.length === 0 && (
-                <tr><td colSpan={5} className="py-6 text-center text-ink-3 text-[12px]">Belum ada grup.</td></tr>
+                <tr><td colSpan={5} className="py-8 text-center text-ink-3 text-[13px]">Belum ada grup. Klik <b>Tambah grup</b> untuk membuat yang pertama.</td></tr>
               )}
             </tbody>
           </table>

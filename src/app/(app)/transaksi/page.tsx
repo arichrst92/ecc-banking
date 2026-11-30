@@ -1,4 +1,5 @@
-import { AlertTriangle, DollarSign, Download, FolderOpen, StickyNote, X } from "lucide-react";
+import { AlertTriangle, DollarSign, Download, FolderOpen, StickyNote, X, Search, ChevronLeft, ChevronRight, RotateCcw, Filter } from "lucide-react";
+import { PageHelp, Hint, EmptyState } from "@/components/page-help";
 import Link from "next/link";
 import { Topbar } from "@/components/topbar";
 import { getSession } from "@/lib/session";
@@ -206,8 +207,30 @@ export default async function TransaksiPage({
       <Topbar
         title="Transaksi"
         role={session.role}
-        subtitle={`${totalCount} transaksi · halaman ${page} dari ${totalPages}`}
+        subtitle={`${totalCount.toLocaleString("id-ID")} transaksi ditemukan · halaman ${page} dari ${totalPages}`}
         viewMode={viewMode}
+      />
+
+      <PageHelp
+        intro={
+          <>
+            Semua transaksi dari mutasi rekening yang sudah di-upload. Gunakan <b>filter</b> untuk mencari transaksi tertentu,
+            dan ubah <b>kategori</b> langsung di tabel bila kurang tepat.
+          </>
+        }
+        steps={[
+          <>Pilih <b>Cabang → Tipe Dana → Sub Tipe Dana → Rekening</b> untuk mempersempit lokasi dana (boleh hanya sebagian).</>,
+          <>Isi kategori, arah (masuk/keluar), rentang tanggal, atau kata kunci keterangan, lalu klik <b>Terapkan filter</b>.</>,
+          <>Untuk mengganti kategori sebuah transaksi, pilih kategori baru di kolom <b>Kategori</b> — tersimpan otomatis.</>,
+          <>Klik <b>Export PDF</b> untuk mengunduh daftar sesuai filter yang sedang aktif.</>,
+        ]}
+        terms={[
+          { term: "Keluar (Debit)", desc: "uang yang keluar dari rekening." },
+          { term: "Masuk (Kredit)", desc: "uang yang masuk ke rekening." },
+          { term: "Tanda peringatan kuning", desc: "transaksi yang tidak biasa (mis. nominal sangat besar) — sebaiknya dicek." },
+          { term: "Catatan", desc: "keterangan tambahan yang ditulis pengurus pada transaksi." },
+        ]}
+        tips={[<>Mengubah kategori langsung memengaruhi Laporan Keuangan dan Laporan Fiskal.</>]}
       />
 
       {/* ─── Print-only header ─── */}
@@ -310,18 +333,18 @@ export default async function TransaksiPage({
 
       {/* Action bar — export PDF server-side */}
       <div className="flex justify-end gap-2 mb-4 print-hide">
-        <a href={exportPdfUrl} className="btn btn-primary" target="_blank" rel="noopener">
-          <Download className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Export PDF ({totalCount})
+        <a href={exportPdfUrl} className="btn btn-gold" target="_blank" rel="noopener">
+          <Download className="h-4 w-4" aria-hidden />Export PDF ({totalCount.toLocaleString("id-ID")} transaksi)
         </a>
       </div>
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
+        <div className="card bg-red-50 border-red-200 mb-4">
           <p className="text-[12px] text-bad-2">{searchParams.err}</p>
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
+        <div className="card bg-green-50 border-green-200 mb-4">
           <p className="text-[12px] text-good">{searchParams.msg}</p>
         </div>
       )}
@@ -331,15 +354,15 @@ export default async function TransaksiPage({
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="text-[12px] font-semibold text-navy">
-                <FolderOpen className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Filter Upload: <span className="text-brand-orange">{uploadInfo.filename}</span>
+                <FolderOpen className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Hanya menampilkan transaksi dari file: <span className="text-brand-orange">{uploadInfo.filename}</span>
               </div>
               <div className="text-[11px] text-ink-2 mt-0.5">
                 {uploadInfo.branch_name} · {uploadInfo.bank} {uploadInfo.account_number} ·{" "}
-                {uploadInfo.tx_inserted} transaksi · uploaded {new Date(uploadInfo.uploaded_at).toLocaleString("id-ID")}
+                {uploadInfo.tx_inserted} transaksi · di-upload {new Date(uploadInfo.uploaded_at).toLocaleString("id-ID")}
               </div>
             </div>
             <Link href="/transaksi" className="btn btn-outline btn-sm">
-              <X className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Hapus filter upload
+              <X className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Tampilkan semua transaksi
             </Link>
           </div>
         </div>
@@ -347,9 +370,10 @@ export default async function TransaksiPage({
 
       {/* Filter — cascade — hide saat print */}
       <div className="card mb-4 print-hide">
-        <div className="text-[10px] uppercase tracking-wider text-ink-3 font-semibold mb-3">
-          Filter Lokasi Dana
+        <div className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-neutral-900">
+          <Filter className="h-4 w-4 text-brand-600" aria-hidden />1. Pilih lokasi dana
         </div>
+        <Hint className="mb-3">Langsung berlaku saat dipilih. Kosongkan untuk melihat semua.</Hint>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
           {session.role === "global" && (
             <div>
@@ -430,9 +454,10 @@ export default async function TransaksiPage({
           {filterUploadId && <input type="hidden" name="upload_id" value={filterUploadId} />}
 
           <div className="col-span-2 md:col-span-4 border-t border-line pt-3 -mt-1">
-            <div className="text-[10px] uppercase tracking-wider text-ink-3 font-semibold mb-2">
-              Filter Atribut
+            <div className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-neutral-900">
+              <Search className="h-4 w-4 text-brand-600" aria-hidden />2. Saring transaksi
             </div>
+            <Hint className="mb-3">Isi yang perlu saja, lalu klik <b>Terapkan filter</b>.</Hint>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <div>
                 <label className="form-label">Kategori</label>
@@ -444,7 +469,7 @@ export default async function TransaksiPage({
                 </select>
               </div>
               <div>
-                <label className="form-label">Arah</label>
+                <label className="form-label">Arah uang</label>
                 <select name="direction" className="form-select" defaultValue={filterDirection ?? ""}>
                   <option value="">— Semua —</option>
                   <option value="in">Masuk</option>
@@ -452,62 +477,83 @@ export default async function TransaksiPage({
                 </select>
               </div>
               <div>
-                <label className="form-label">Dari</label>
+                <label className="form-label">Dari tanggal</label>
                 <input type="date" name="from" className="form-input" defaultValue={filterFrom ?? ""} />
               </div>
               <div>
-                <label className="form-label">Sampai</label>
+                <label className="form-label">Sampai tanggal</label>
                 <input type="date" name="to" className="form-input" defaultValue={filterTo ?? ""} />
               </div>
             </div>
           </div>
 
           <div className="col-span-2 md:col-span-3">
-            <label className="form-label">Cari Keterangan</label>
-            <input type="search" name="q" className="form-input" defaultValue={filterQ} placeholder="kata kunci..." />
+            <label className="form-label">Cari di keterangan transaksi</label>
+            <input type="search" name="q" className="form-input" defaultValue={filterQ} placeholder="mis. nama pemberi, PLN, gaji..." />
           </div>
           <div className="col-span-2 md:col-span-1 flex items-end gap-2 justify-end">
-            <Link href="/transaksi" className="btn btn-outline">Reset</Link>
-            <button type="submit" className="btn btn-primary">Terapkan</button>
+            <Link href="/transaksi" className="btn btn-outline"><RotateCcw className="h-4 w-4" aria-hidden />Reset</Link>
+            <button type="submit" className="btn btn-primary"><Search className="h-4 w-4" aria-hidden />Terapkan filter</button>
           </div>
         </form>
       </div>
 
       {/* Table */}
       <div className="card">
+        {totalsPerCurrency.length > 0 && (
+          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 print-hide">
+            {totalsPerCurrency.map((t) => {
+              const debit = parseFloat(t.total_debit);
+              const credit = parseFloat(t.total_credit);
+              const net = credit - debit;
+              return (
+                <div key={t.currency} className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-[12px]">
+                  <div className="mb-1 flex items-center justify-between">
+                    <span className="font-semibold text-neutral-900">Total {t.currency}</span>
+                    <span className="text-neutral-500">{t.tx_count} transaksi</span>
+                  </div>
+                  <div className="flex justify-between"><span className="text-neutral-500">Masuk</span><span className="font-medium text-good tabular-nums">{fmt(credit, t.currency)}</span></div>
+                  <div className="flex justify-between"><span className="text-neutral-500">Keluar</span><span className="font-medium text-bad-2 tabular-nums">{fmt(debit, t.currency)}</span></div>
+                  <div className="mt-1 flex justify-between border-t border-neutral-200 pt-1"><span className="text-neutral-500">Selisih</span><span className={"font-semibold tabular-nums " + (net < 0 ? "text-bad-2" : "text-neutral-900")}>{net >= 0 ? "+" : ""}{fmt(net, t.currency)}</span></div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {txs.length > 0 && (
+          <Hint className="mb-2 print-hide">Kolom <b>Kategori</b> bisa diganti langsung — pilih kategori baru dan perubahan tersimpan otomatis.</Hint>
+        )}
         {txs.length === 0 ? (
-          <p className="text-[12px] text-ink-3 text-center py-8">Tidak ada transaksi sesuai filter.</p>
+          <EmptyState icon={<Search className="h-6 w-6" aria-hidden />} title="Tidak ada transaksi yang cocok">
+            Coba longgarkan filter (mis. kosongkan kata kunci atau perlebar rentang tanggal), atau klik <b>Reset</b>.
+          </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-[12px]">
+          <div className="table-wrap">
+            <table className="data-table">
               <thead>
-                <tr className="border-b border-line">
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tanggal</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Path Akun</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Keterangan</th>
-                  <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kategori</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Debit</th>
-                  <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kredit</th>
+                <tr>
+                  <th className="text-left">Tanggal</th>
+                  <th className="text-left">Rekening</th>
+                  <th className="text-left min-w-[240px]">Keterangan</th>
+                  <th className="text-left">Kategori</th>
+                  <th className="text-right">Keluar (Debit)</th>
+                  <th className="text-right">Masuk (Kredit)</th>
                 </tr>
               </thead>
               <tbody>
                 {txs.map((t) => (
-                  <tr key={t.id} className="border-b border-line hover:bg-cream">
+                  <tr key={t.id}>
                     <td className="py-2 px-2 whitespace-nowrap text-ink-3">{formatDate(t.tx_date)}</td>
                     <td className="py-2 px-2 text-[11px] max-w-[200px]">
-                      {session.role === "global" && (
-                        <div className="font-medium text-ink">{t.branch_code}</div>
-                      )}
-                      <div className="text-ink-2 leading-tight">
-                        <span className="text-ink-3">›</span> {t.segment_name}
+                      <div className="whitespace-nowrap text-[12px] font-medium text-neutral-900">
+                        {t.bank} ••{t.account_number.slice(-4)}
+                        {session.role === "global" && (
+                          <span className="ml-1.5 rounded bg-neutral-100 px-1 py-0.5 text-[10px] font-normal text-neutral-500">{t.branch_code}</span>
+                        )}
                       </div>
-                      <div className="text-ink-2 leading-tight">
-                        <span className="text-ink-3">›</span> {t.sub_name}
+                      <div className="leading-tight text-neutral-500" title={`${t.segment_name} › ${t.sub_name}`}>
+                        {t.segment_name}{t.sub_name !== t.segment_name ? ` › ${t.sub_name}` : ""} · {t.account_purpose}
                       </div>
-                      <div className="text-ink-2 leading-tight font-medium">
-                        <span className="text-ink-3">›</span> {t.bank} {t.account_number.slice(-4)}
-                      </div>
-                      <div className="text-[10px] text-ink-3 italic">{t.account_purpose}</div>
                     </td>
                     <td className="py-2 px-2 max-w-md">
                       <div className="line-clamp-2" title={t.description}>{t.description}</div>
@@ -529,7 +575,8 @@ export default async function TransaksiPage({
                           name="category_id"
                           defaultValue={t.category_id}
                           data-auto-submit
-                          className="text-[11px] px-2 py-1 rounded border border-line bg-white focus:outline-none focus:border-brand-orange"
+                          title="Ganti kategori — tersimpan otomatis"
+                          className="text-[12px] pl-2 py-1.5 rounded-lg border border-neutral-300 bg-white hover:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
                           style={{ borderLeft: `4px solid ${t.category_color}` }}
                         >
                           {categories.map((c) => (
@@ -561,14 +608,14 @@ export default async function TransaksiPage({
         {totalPages > 1 && (
           <div className="flex items-center justify-between mt-4 text-[12px] print-hide">
             <div className="text-ink-3">
-              Halaman {page} dari {totalPages} · {totalCount} total
+              Halaman {page} dari {totalPages} · {totalCount.toLocaleString("id-ID")} transaksi
             </div>
             <div className="flex gap-1">
               {page > 1 && (
-                <Link href={pageUrl(page - 1)} className="btn btn-outline btn-sm">← Prev</Link>
+                <Link href={pageUrl(page - 1)} className="btn btn-outline btn-sm"><ChevronLeft className="h-4 w-4" aria-hidden />Sebelumnya</Link>
               )}
               {page < totalPages && (
-                <Link href={pageUrl(page + 1)} className="btn btn-outline btn-sm">Next →</Link>
+                <Link href={pageUrl(page + 1)} className="btn btn-outline btn-sm">Berikutnya<ChevronRight className="h-4 w-4" aria-hidden /></Link>
               )}
             </div>
           </div>

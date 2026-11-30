@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AlertTriangle, CheckCircle2, ChevronRight, KeyRound, Landmark, Plus, Search, User, Wallet } from "lucide-react";
 import { Topbar } from "@/components/topbar";
+import { PageHelp } from "@/components/page-help";
 import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
@@ -75,6 +76,24 @@ export default async function CabangPage({
         title="Kelola Cabang"
         role={session.role}
         subtitle="Pilih cabang untuk mengatur rekening bank-nya, atau tambah cabang baru."
+      />
+
+      <PageHelp
+        intro={
+          <>
+            Daftar semua cabang gereja. Setiap cabang punya <b>Tipe Dana</b> (kelompok dana) yang berisi <b>rekening bank</b>.
+            Rekening harus terdaftar di sini dulu sebelum mutasinya bisa di-upload.
+          </>
+        }
+        steps={[
+          <>Klik kartu cabang untuk membuka halaman pengaturannya.</>,
+          <>Di halaman cabang: tambahkan <b>Tipe Dana</b> (mis. Dana Umum), lalu <b>rekening bank</b> di dalamnya.</>,
+          <>Cabang baru dibuat lewat tombol <b>Tambah cabang</b>. Jangan lupa buatkan kodenya di menu <b>Kode Akses</b>.</>,
+        ]}
+        terms={[
+          { term: "Belum ada rekening", desc: "cabang belum bisa upload mutasi sampai rekening ditambahkan." },
+          { term: "Kode akses belum diatur", desc: "pengurus cabang belum bisa masuk ke aplikasi." },
+        ]}
       />
 
       {searchParams.err && (

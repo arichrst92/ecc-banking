@@ -6,6 +6,7 @@ import { query } from "@/lib/db";
 import { getRates } from "@/lib/exchange-rate";
 import { FISCAL_MONTHS as MONTHS, computeFiscalMatrix, summarizeFiscal, blockSubtotal, type GroupBlock } from "@/lib/fiscal";
 import { FiskalFilters } from "./fiskal-filters";
+import { PageHelp, Hint } from "@/components/page-help";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,7 @@ export default async function FiskalPage({
   // Ringkasan & baris NET dihitung dari fungsi yang sama → selalu konsisten
   const { net, revTotal, expTotal, otherTotal, netTotal } = summarizeFiscal(matrix, blocks, kindByCat);
 
-  const thMon = "text-right py-1.5 px-2 text-[10px] font-semibold text-ink-3 whitespace-nowrap";
+  const thMon = "text-right py-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-600 whitespace-nowrap";
   const tdMon = "text-right py-1.5 px-2 text-[12px] tabular-nums whitespace-nowrap";
 
   const baseQS = `year=${year}&currency=${displayCurrency}&branch=${branchParam}`;
@@ -91,7 +92,35 @@ export default async function FiskalPage({
       <Topbar
         title="Laporan Fiskal"
         role={session.role}
-        subtitle="Chart of Accounts per bulan — konsolidasi semua cabang atau per cabang."
+        subtitle="Laporan per akun (Chart of Accounts) bulan demi bulan dalam satu tahun fiskal."
+      />
+
+      <PageHelp
+        intro={
+          <>
+            Tabel besar yang menampilkan setiap <b>akun</b> (kategori dengan kode, mis. 4001 Persembahan) untuk 12 bulan.
+            Bisa menampilkan <b>Realisasi</b> (uang yang benar-benar terjadi), <b>Anggaran</b> (rencana), atau perbandingan keduanya.
+          </>
+        }
+        steps={[
+          <>Pilih <b>Tahun Fiskal</b>, <b>Mata Uang</b> tampilan, dan <b>Cabang</b> (atau Konsolidasi untuk gabungan semua cabang).</>,
+          <>Pilih <b>Tampilan</b>: Realisasi, Anggaran, atau Actual vs Budget.</>,
+          <>Klik nama bulan (tombol oranye) untuk melihat rincian transaksi bulan itu — General Ledger &amp; Statement of Activity.</>,
+          <>Isi rencana anggaran lewat tombol <b>Input Anggaran</b>.</>,
+          <>Unduh laporan lewat <b>Export PDF</b> atau <b>Export Excel</b>.</>,
+        ]}
+        terms={[
+          { term: "Account", desc: "kode akun dari Chart of Accounts (4xxx = pendapatan, 5xxx = biaya)." },
+          { term: "Revenue", desc: "pendapatan / uang masuk." },
+          { term: "Expenses", desc: "biaya / uang keluar." },
+          { term: "Subtotal", desc: "jumlah semua akun di satu grup." },
+          { term: "Net Surplus / (Deficit)", desc: "pendapatan dikurangi biaya. Angka merah = defisit." },
+          { term: "Variance", desc: "selisih realisasi dengan anggaran; % = seberapa banyak anggaran sudah terpakai/tercapai." },
+        ]}
+        tips={[
+          <>Geser tabel ke kanan untuk melihat bulan-bulan berikutnya — kolom Account &amp; Description tetap terlihat.</>,
+          <>Kode akun dan grup diatur di menu Pengaturan → Kategori.</>,
+        ]}
       />
 
       {/* ── 1. Filter + aksi ── */}
@@ -195,7 +224,7 @@ export default async function FiskalPage({
       </div>
 
       {missingRates.length > 0 && (
-        <div className="card mb-4 border-[#f5c5c2] bg-[#fef3f2]">
+        <div className="card mb-4 border-red-200 bg-red-50">
           <p className="text-[12px] text-bad-2">
             <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Kurs untuk <b>{missingRates.join(", ")}</b> belum diisi — transaksi/anggaran dalam mata uang tersebut
             tidak ikut dihitung. Tambahkan di menu <a href="/kurs" className="font-medium underline">Mata Uang &amp; Kurs</a>.
@@ -231,19 +260,20 @@ export default async function FiskalPage({
 
       {/* ── 4. Tabel ── */}
       <div className="card overflow-x-auto">
-        <div className="mb-2 text-[12px] text-ink-3">
-          Nilai dalam <span className="font-semibold">{displayCurrency}</span>. Sel kosong = tidak ada nilai.
-          {displayCurrency !== "IDR" && " Dikonversi dari mata uang asli pakai kurs terakhir."}
-        </div>
+        <Hint className="mb-3">
+          Nilai dalam <b>{displayCurrency}</b>. Sel kosong = tidak ada transaksi.
+          {displayCurrency !== "IDR" && " Dikonversi dari mata uang asli memakai kurs terakhir di menu Kurs."}
+          {view !== "compare" && " Geser ke kanan untuk bulan lainnya."}
+        </Hint>
 
         {view === "compare" ? (
           <CompareTable blocks={blocks} actual={actual} budget={budget} nf={nf} displayCurrency={displayCurrency} />
         ) : (
           <table className="w-full border-collapse fiskal-matrix">
             <thead>
-              <tr className="border-b-2 border-ink/20">
-                <th className="text-left py-1.5 px-2 text-[10px] font-semibold text-ink-3 w-[70px]">Account</th>
-                <th className="text-left py-1.5 px-2 text-[10px] font-semibold text-ink-3 min-w-[220px]">Account Description</th>
+              <tr className="border-b border-neutral-200 bg-neutral-50">
+                <th className="text-left py-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-600 w-[70px]">Account</th>
+                <th className="text-left py-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-600 min-w-[220px]">Account Description</th>
                 {MONTHS.map((m, i) => (
                   <th key={m} className="text-right py-1.5 px-1.5 whitespace-nowrap">
                     <a
@@ -370,13 +400,13 @@ function CompareTable({
   return (
     <table className="w-full border-collapse fiskal-matrix">
       <thead>
-        <tr className="border-b-2 border-ink/20">
-          <th className="text-left py-1.5 px-2 text-[10px] font-semibold text-ink-3 w-[70px]">Account</th>
-          <th className="text-left py-1.5 px-2 text-[10px] font-semibold text-ink-3 min-w-[220px]">Account Description</th>
-          <th className={td + " text-[10px] font-semibold text-ink-3"}>Actual</th>
-          <th className={td + " text-[10px] font-semibold text-ink-3"}>Budget</th>
-          <th className={td + " text-[10px] font-semibold text-ink-3"}>Variance</th>
-          <th className={td + " text-[10px] font-semibold text-ink-3"}>%</th>
+        <tr className="border-b border-neutral-200 bg-neutral-50">
+          <th className="text-left py-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-600 w-[70px]">Account</th>
+          <th className="text-left py-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-neutral-600 min-w-[220px]">Account Description</th>
+          <th className={td + " text-[10px] font-semibold uppercase tracking-wide text-neutral-600"}>Actual</th>
+          <th className={td + " text-[10px] font-semibold uppercase tracking-wide text-neutral-600"}>Budget</th>
+          <th className={td + " text-[10px] font-semibold uppercase tracking-wide text-neutral-600"} title="Realisasi dikurangi anggaran">Variance (selisih)</th>
+          <th className={td + " text-[10px] font-semibold uppercase tracking-wide text-neutral-600"} title="Realisasi dibanding anggaran">% tercapai</th>
         </tr>
       </thead>
       <tbody>

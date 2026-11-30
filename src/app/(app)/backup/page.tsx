@@ -3,6 +3,7 @@ import { access, constants } from "node:fs/promises";
 import { redirect } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Clock, Download, Mail, ShieldCheck, XCircle } from "lucide-react";
 import { Topbar } from "@/components/topbar";
+import { PageHelp } from "@/components/page-help";
 import { LoadingButton } from "@/components/loading-button";
 import { getSession } from "@/lib/session";
 import { queryOne } from "@/lib/db";
@@ -71,6 +72,24 @@ export default async function BackupPage({ searchParams }: { searchParams: { err
   return (
     <div className="mx-auto max-w-4xl">
       <Topbar title="Backup Data" role={session.role} subtitle="Salinan database dikirim ke email pengurus — cadangan di luar server bila server bermasalah." />
+
+      <PageHelp
+        intro={
+          <>
+            Sistem membuat <b>salinan seluruh data</b> secara otomatis dan mengirimkannya ke email yang Anda daftarkan.
+            File salinan terkunci (terenkripsi), jadi aman meskipun email diteruskan.
+          </>
+        }
+        steps={[
+          <>Isi alamat email penerima (boleh lebih dari satu) dan pilih jadwal: harian, mingguan, atau bulanan.</>,
+          <>Centang <b>Kirim backup otomatis sesuai jadwal</b>, lalu klik <b>Simpan pengaturan</b>.</>,
+          <>Klik <b>Kirim backup sekarang</b> untuk mencoba — periksa kotak masuk (dan folder spam) penerima.</>,
+        ]}
+        tips={[
+          <>Simpan email backup di tempat aman. Pemulihan data dilakukan oleh admin teknis (lihat panduan di bagian bawah).</>,
+          <>Jika status terakhir <b>Gagal</b>, hubungi admin teknis — biasanya pengaturan email server belum lengkap.</>,
+        ]}
+      />
 
       {searchParams.err && (
         <div className="mb-4 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">

@@ -1,4 +1,5 @@
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { PageHelp, Hint, EmptyState } from "@/components/page-help";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
@@ -47,40 +48,44 @@ export default async function KursPage({
       <Topbar
         title="Pengaturan Kurs"
         role={session.role}
-        subtitle={`${rates.length} mata uang terdaftar. Update manual; nanti bisa di-pull dari API.`}
+        subtitle={`${rates.length} mata uang terdaftar. Kurs diperbarui manual oleh admin.`}
         viewMode={viewMode}
       />
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
+        <div className="card bg-red-50 border-red-200 mb-4">
           <p className="text-[12px] text-bad-2">{searchParams.err}</p>
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
+        <div className="card bg-green-50 border-green-200 mb-4">
           <p className="text-[12px] text-good">{searchParams.msg}</p>
         </div>
       )}
 
-      <div className="card mb-4 grad-soft">
-        <h3 className="font-semibold text-[13px] text-navy mb-1">
-          <ArrowLeftRight className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Cara Kerja View in USD
-        </h3>
-        <p className="text-[12px] text-ink-2 leading-relaxed">
-          Toggle <strong>&ldquo;View in USD&rdquo;</strong> di pojok kanan atas Dashboard/Laporan/Transaksi
-          akan mengkonversi semua amount ke USD pakai rate di bawah ini. Data DB tetap
-          dalam mata uang asli — konversi <strong>display-only</strong>.
-        </p>
-        <p className="text-[11px] text-ink-3 mt-2">
-          Format rate: <strong>1 USD = N currency</strong>. Contoh: kalau IDR rate = 15800,
-          artinya 1 USD = Rp 15,800. Amount Rp 50,000,000 akan tampil sebagai $3,164.56 saat
-          USD view aktif.
-        </p>
-      </div>
+      <PageHelp
+        intro={
+          <>
+            Kurs dipakai untuk <b>mengubah tampilan</b> angka ke mata uang lain — misalnya tombol <b>USD</b> di Dashboard/Laporan,
+            atau pilihan mata uang di Laporan Fiskal. Data asli tetap tersimpan dalam mata uang rekening, tidak berubah.
+          </>
+        }
+        steps={[
+          <>Klik <b>Tambah mata uang</b> untuk mata uang rekening yang belum ada (mis. MYR, SGD).</>,
+          <>Isi kurs dalam bentuk <b>1 USD = berapa</b> mata uang tersebut. Contoh: IDR 15800 artinya 1 USD = Rp 15.800.</>,
+          <>Perbarui kurs secara berkala lewat tombol <b>Ubah</b> supaya konversi tetap akurat.</>,
+        ]}
+        terms={[
+          { term: "1 USD =", desc: "berapa unit mata uang itu setara dengan 1 Dolar Amerika." },
+          { term: "1 unit = USD", desc: "kebalikannya: 1 unit mata uang itu bernilai berapa Dolar." },
+          { term: "Dasar (USD)", desc: "mata uang patokan; nilainya selalu 1 dan tidak bisa dihapus." },
+        ]}
+        tips={[<>Contoh: dengan kurs IDR 15800, saldo Rp 50.000.000 tampil sebagai $3.164,56 saat tampilan USD aktif.</>]}
+      />
 
       {!showForm && (
         <div className="mb-4 flex justify-end">
-          <Link href="/kurs?add=1" className="btn btn-gold">+ Tambah Mata Uang</Link>
+          <Link href="/kurs?add=1" className="btn btn-gold"><Plus className="h-4 w-4" aria-hidden />Tambah mata uang</Link>
         </div>
       )}
 
@@ -88,14 +93,14 @@ export default async function KursPage({
         <div className="card mb-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold text-[14px]">
-              {isEdit ? `Edit Rate — ${editing!.currency_code}` : "Tambah Mata Uang Baru"}
+              {isEdit ? `Ubah kurs ${editing!.currency_code}` : "Tambah mata uang baru"}
             </h2>
             <Link href="/kurs" className="btn btn-outline btn-sm">Batal</Link>
           </div>
 
           <form action={upsertRateAction} className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="form-label">Kode Mata Uang (ISO 4217)</label>
+              <label className="form-label">Kode mata uang (3 huruf)</label>
               <input
                 name="currency_code"
                 className="form-input uppercase tracking-wider font-mono"
@@ -107,11 +112,11 @@ export default async function KursPage({
                 readOnly={isEdit}
               />
               {isEdit && (
-                <p className="text-[10px] text-ink-3 mt-1">Kode tidak bisa diubah saat edit.</p>
+                <p className="text-[11px] text-ink-3 mt-1">Kode tidak bisa diubah. Hapus lalu tambah baru bila salah.</p>
               )}
             </div>
             <div>
-              <label className="form-label">Rate (1 USD = N currency)</label>
+              <label className="form-label">Kurs: 1 USD = …</label>
               <input
                 name="rate_to_usd"
                 type="number"
@@ -123,7 +128,7 @@ export default async function KursPage({
                 required
               />
               <p className="text-[10px] text-ink-3 mt-1">
-                Berapa unit currency setara 1 USD. Untuk USD: isi 1.
+                Berapa unit mata uang ini untuk 1 Dolar. Untuk USD isi 1.
               </p>
             </div>
             <div>
@@ -138,7 +143,7 @@ export default async function KursPage({
             <div className="md:col-span-3 flex justify-end gap-2 pt-2">
               <Link href="/kurs" className="btn btn-outline">Batal</Link>
               <LoadingButton variant="primary" loadingText="Menyimpan...">
-                {isEdit ? "Update Rate" : "Tambah Mata Uang"}
+                {isEdit ? "Simpan kurs" : "Tambah mata uang"}
               </LoadingButton>
             </div>
           </form>
@@ -146,15 +151,15 @@ export default async function KursPage({
       )}
 
       <div className="card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <div className="table-wrap">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-line">
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Mata Uang</th>
-                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">1 USD =</th>
-                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">1 unit = USD</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Catatan</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Last Update</th>
+              <tr>
+                <th className="text-left">Mata Uang</th>
+                <th className="text-right">1 USD =</th>
+                <th className="text-right">1 unit = USD</th>
+                <th className="text-left">Catatan</th>
+                <th className="text-left">Terakhir diubah</th>
                 <th></th>
               </tr>
             </thead>
@@ -164,11 +169,11 @@ export default async function KursPage({
                 const reciprocal = rate > 0 ? 1 / rate : 0;
                 const isBase = r.currency_code === "USD";
                 return (
-                  <tr key={r.id} className={`border-b border-line ${isBase ? "bg-brand-yellow-soft" : ""}`}>
+                  <tr key={r.id}>
                     <td className="py-2.5 px-2">
                       <span className="font-mono font-semibold text-navy">{r.currency_code}</span>
                       {isBase && (
-                        <span className="ml-2 chip chip-amber">BASE</span>
+                        <span className="ml-2 chip chip-navy">Dasar</span>
                       )}
                     </td>
                     <td className="py-2.5 px-2 text-right font-mono">
@@ -185,16 +190,16 @@ export default async function KursPage({
                     <td className="py-2.5 px-2 text-[11px] text-ink-3">
                       {formatDateTime(r.updated_at)}
                       {r.updated_by_role && (
-                        <div className="text-[10px]">by {r.updated_by_role}</div>
+                        <div className="text-[10px]">oleh {r.updated_by_role === "global" ? "Global Admin" : r.updated_by_role}</div>
                       )}
                     </td>
                     <td className="py-2.5 px-2 text-right">
-                      <div className="inline-flex gap-1.5">
+                      <div className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/kurs?edit=${r.currency_code}`}
                           className="btn btn-outline btn-sm"
                         >
-                          Edit
+                          <Pencil className="h-3.5 w-3.5" aria-hidden />Ubah
                         </Link>
                         {!isBase && (
                           <form
@@ -204,10 +209,10 @@ export default async function KursPage({
                             <LoadingButton
                               variant="danger"
                               size="sm"
-                              loadingText="..."
-                              confirm={`Hapus rate untuk ${r.currency_code}?\n\nAmount akun bermata uang ini akan tampil dengan tanda (?) saat USD view aktif.`}
+                              loadingText="Menghapus..."
+                              confirm={`Hapus kurs ${r.currency_code}?\n\nRekening bermata uang ini tidak bisa dikonversi ke USD sampai kursnya diisi lagi.`}
                             >
-                              Hapus
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden />Hapus
                             </LoadingButton>
                           </form>
                         )}
@@ -221,9 +226,9 @@ export default async function KursPage({
         </div>
 
         {rates.length === 0 && (
-          <p className="text-[12px] text-ink-3 text-center py-8">
-            Belum ada rate. Jalankan migration 0011 atau tambah manual.
-          </p>
+          <EmptyState icon={<ArrowLeftRight className="h-6 w-6" aria-hidden />} title="Belum ada kurs">
+            Klik <b>Tambah mata uang</b> untuk mengisi kurs pertama (mulai dari USD = 1).
+          </EmptyState>
         )}
       </div>
     </>

@@ -2,6 +2,8 @@ import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
+import { PageHelp, Hint, EmptyState } from "@/components/page-help";
+import { Save, Tags } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { query } from "@/lib/db";
 import { getRates, convertCurrency } from "@/lib/exchange-rate";
@@ -88,16 +90,35 @@ export default async function BudgetPage({
       <Topbar
         title="Input Anggaran"
         role={session.role}
-        subtitle="Anggaran bulanan per cabang. Dipakai di Laporan Fiskal (Actual vs Budget)."
+        subtitle="Isi rencana anggaran tiap akun per bulan. Dipakai di Laporan Fiskal untuk membandingkan rencana dengan kenyataan."
+      />
+
+      <PageHelp
+        intro={
+          <>
+            Tabel ini seperti lembar kerja: setiap baris adalah satu <b>akun</b> (mis. 5006 Utilities Expense) dan setiap kolom adalah satu <b>bulan</b>.
+            Ketik angka anggaran di kotaknya, lalu klik <b>Simpan anggaran</b> di bawah.
+          </>
+        }
+        steps={[
+          <>Pilih <b>Tahun Fiskal</b>, <b>Mata Uang</b> anggaran, dan <b>Cabang</b> yang anggarannya ingin diisi.</>,
+          <>Ketik nominal di kotak bulan yang sesuai. Boleh <span className="font-mono">1.000.000</span> atau <span className="font-mono">1000000</span>; desimal pakai koma.</>,
+          <>Kosongkan atau isi 0 jika tidak ada anggaran untuk bulan itu.</>,
+          <>Klik <b>Simpan anggaran</b>. Lihat hasilnya di Laporan Fiskal → tampilan <b>Anggaran</b> atau <b>Actual vs Budget</b>.</>,
+        ]}
+        tips={[
+          <>Geser tabel ke kanan untuk mengisi bulan Juli–Desember. Kolom akun tetap terlihat.</>,
+          <>Perubahan baru tersimpan setelah tombol <b>Simpan anggaran</b> diklik — jangan pindah halaman sebelum menyimpan.</>,
+        ]}
       />
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
+        <div className="card bg-red-50 border-red-200 mb-4">
           <p className="text-[12px] text-bad-2">{searchParams.err}</p>
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
+        <div className="card bg-green-50 border-green-200 mb-4">
           <p className="text-[12px] text-good">{searchParams.msg}</p>
         </div>
       )}
@@ -112,14 +133,19 @@ export default async function BudgetPage({
           current={{ year: String(year), currency: displayCurrency, branch: String(branchId), view: "" }}
         />
         <Link href={`/fiskal?year=${year}&currency=${displayCurrency}${isGlobal ? `&branch=${branchId}` : ""}`} className="btn btn-outline btn-sm">
-          ← Laporan Fiskal
+          ← Kembali ke Laporan Fiskal
         </Link>
       </div>
 
       {cats.length === 0 ? (
-        <div className="card text-center text-ink-3 text-[13px] py-8">
-          Belum ada kategori ber-grup. Tambahkan grup di{" "}
-          <Link href="/kategori/grup" className="text-brand-orange">Grup Kategori</Link> dulu.
+        <div className="card">
+          <EmptyState
+            icon={<Tags className="h-6 w-6" aria-hidden />}
+            title="Belum ada akun yang bisa dianggarkan"
+            action={<Link href="/kategori/grup" className="btn btn-gold btn-sm">Atur Grup Kategori</Link>}
+          >
+            Anggaran diisi per akun yang sudah masuk grup (Revenue / Expenses). Atur grupnya dulu di menu Grup Kategori.
+          </EmptyState>
         </div>
       ) : (
         <form action={saveBudgetAction}>
@@ -127,39 +153,42 @@ export default async function BudgetPage({
           <input type="hidden" name="currency" value={displayCurrency} />
           <input type="hidden" name="branch_id" value={branchId} />
 
-          <div className="card overflow-x-auto">
-            <div className="mb-2 text-[12px] text-ink-3">
-              Angka dalam <span className="font-semibold">{displayCurrency}</span>. Kosongkan / 0 kalau tidak ada anggaran.
-              Boleh ketik <span className="font-mono">1.000.000</span> atau <span className="font-mono">1000000</span>; desimal pakai koma.
+          <div className="card">
+            <div className="mb-3 text-[12px] text-ink-3">
+              <Hint>
+              Angka dalam <b>{displayCurrency}</b>. Kosongkan / 0 kalau tidak ada anggaran.
               {existing.length > 0 && " Anggaran yang tersimpan dalam mata uang lain otomatis ditampilkan dalam kurs terpilih."}
+              </Hint>
               {unconvertible.size > 0 && (
                 <span className="block text-bad-2">
                   <AlertTriangle className="mr-1 inline-block h-4 w-4 align-[-3px]" aria-hidden />Kurs {[...unconvertible].join(", ")} belum ada — nilainya tampil apa adanya. Isi kurs dulu sebelum menyimpan dengan mata uang lain.
                 </span>
               )}
             </div>
-            <table className="w-full border-collapse">
+            <div className="table-wrap">
+            <table className="data-table data-table-sm fiskal-matrix">
               <thead>
-                <tr className="border-b-2 border-ink/20">
-                  <th className="text-left py-1.5 px-2 text-[10px] font-semibold text-ink-3 w-[70px]">Account</th>
-                  <th className="text-left py-1.5 px-2 text-[10px] font-semibold text-ink-3 min-w-[200px]">Description</th>
+                <tr>
+                  <th className="text-left">Account</th>
+                  <th className="text-left">Description</th>
                   {MONTHS.map((m) => (
-                    <th key={m} className="text-right py-1.5 px-1 text-[10px] font-semibold text-ink-3">{m}</th>
+                    <th key={m} className="text-right">{m}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {cats.map((c) => (
-                  <tr key={c.id} className="border-b border-line">
+                  <tr key={c.id}>
                     <td className="py-1 px-2 text-[12px] font-mono text-ink-2">{c.account_code ?? ""}</td>
                     <td className="py-1 px-2 text-[12px]">{c.name}</td>
                     {MONTHS.map((_, i) => (
-                      <td key={i} className="py-1 px-1">
+                      <td key={i} className="!px-1 !py-1">
                         <input
                           name={`amt_${c.id}_${i + 1}`}
                           defaultValue={valOf(c.id, i + 1)}
                           inputMode="decimal"
-                          className="w-[92px] text-right text-[12px] border border-line rounded px-1 py-0.5 tabular-nums focus:border-brand-orange outline-none"
+                          aria-label={`Anggaran ${c.name} bulan ${MONTHS[i]}`}
+                          className="w-[100px] rounded-md border border-neutral-300 bg-white px-2 py-1 text-right text-[12px] tabular-nums outline-none hover:border-brand-300 focus:border-transparent focus:ring-2 focus:ring-brand-500"
                           placeholder="0"
                         />
                       </td>
@@ -168,11 +197,13 @@ export default async function BudgetPage({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
-          <div className="mt-4 flex justify-end gap-2">
+          <div className="sticky z-20 mt-4 flex flex-wrap items-center justify-end gap-2 rounded-xl border border-neutral-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur" style={{ bottom: "calc(var(--dock-space, 7rem) - 0.5rem)" }}>
+            <span className="mr-auto text-[12px] text-neutral-500">Belum tersimpan sampai tombol Simpan diklik.</span>
             <Link href="/fiskal" className="btn btn-outline">Batal</Link>
-            <button type="submit" className="btn btn-primary">Simpan Anggaran</button>
+            <button type="submit" className="btn btn-primary"><Save className="h-4 w-4" aria-hidden />Simpan anggaran</button>
           </div>
         </form>
       )}

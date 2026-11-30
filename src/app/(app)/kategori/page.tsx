@@ -2,6 +2,8 @@ import Link from "next/link";
 import { LoadingButton } from "@/components/loading-button";
 import { redirect } from "next/navigation";
 import { Topbar } from "@/components/topbar";
+import { PageHelp, Hint } from "@/components/page-help";
+import { Pencil, Plus, Trash2, FolderTree, Lock } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { query, queryOne } from "@/lib/db";
 import type { Category, CategoryGroup } from "@/lib/types";
@@ -52,24 +54,45 @@ export default async function KategoriPage({
       <Topbar
         title="Kategori Transaksi"
         role={session.role}
-        subtitle="Berlaku untuk semua cabang. Kategorisasi otomatis pakai keywords."
+        subtitle="Daftar jenis transaksi (mis. Persembahan, Listrik, Gaji). Berlaku untuk semua cabang."
+      />
+
+      <PageHelp
+        intro={
+          <>
+            Setiap transaksi diberi <b>kategori</b> supaya laporan bisa dikelompokkan. Saat mutasi di-upload, sistem memilih kategori
+            otomatis berdasarkan <b>kata kunci</b> di keterangan transaksi.
+          </>
+        }
+        steps={[
+          <>Klik <b>Tambah kategori</b>, isi nama, tipe (masuk/keluar), dan kata kunci.</>,
+          <>Isi <b>Kode akun</b> &amp; <b>Grup</b> jika kategori ini ingin muncul di Laporan Fiskal.</>,
+          <>Klik <b>Ubah</b> untuk mengganti isi kategori, atau <b>Hapus</b> untuk menghapusnya.</>,
+        ]}
+        terms={[
+          { term: "Kata kunci", desc: "potongan kata di keterangan mutasi, mis. PLN → kategori Listrik. Pisahkan dengan koma; huruf besar/kecil tidak berpengaruh." },
+          { term: "Urutan cek", desc: "angka lebih kecil dicek lebih dulu — berguna bila satu transaksi cocok dengan beberapa kategori." },
+          { term: "Grup", desc: "kelompok di Laporan Fiskal (Revenue / Expenses). Atur di Kelola Grup." },
+          { term: "Bawaan sistem", desc: "kategori yang tidak bisa diubah/dihapus." },
+        ]}
+        tips={[<>Kategori yang masih dipakai transaksi tidak bisa dihapus. Ubah dulu kategori transaksinya di menu Transaksi.</>]}
       />
 
       {searchParams.err && (
-        <div className="card bg-[#fef3f2] border-[#f5c5c2] mb-4">
+        <div className="card bg-red-50 border-red-200 mb-4">
           <p className="text-[12px] text-bad-2">{searchParams.err}</p>
         </div>
       )}
       {searchParams.msg && (
-        <div className="card bg-[#eef8f5] border-[#b8ddd8] mb-4">
+        <div className="card bg-green-50 border-green-200 mb-4">
           <p className="text-[12px] text-good">{searchParams.msg}</p>
         </div>
       )}
 
       {!showForm && (
         <div className="mb-4 flex justify-end gap-2">
-          <Link href="/kategori/grup" className="btn btn-outline">Kelola Grup</Link>
-          <Link href="/kategori?show=form" className="btn btn-gold">+ Tambah Kategori</Link>
+          <Link href="/kategori/grup" className="btn btn-outline"><FolderTree className="h-4 w-4" aria-hidden />Kelola Grup</Link>
+          <Link href="/kategori?show=form" className="btn btn-gold"><Plus className="h-4 w-4" aria-hidden />Tambah kategori</Link>
         </div>
       )}
 
@@ -77,7 +100,7 @@ export default async function KategoriPage({
         <div className="card mb-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-semibold text-[14px]">
-              {isEdit ? "Edit Kategori" : "Tambah Kategori Baru"}
+              {isEdit ? "Ubah kategori" : "Tambah kategori baru"}
             </h2>
             <Link href="/kategori" className="btn btn-outline btn-sm">Batal</Link>
           </div>
@@ -98,16 +121,16 @@ export default async function KategoriPage({
             </div>
 
             <div>
-              <label className="form-label">Tipe Transaksi</label>
+              <label className="form-label">Jenis transaksi</label>
               <select name="type" className="form-select" defaultValue={editing?.type ?? "keduanya"}>
                 <option value="masuk">Masuk (pemasukan)</option>
                 <option value="keluar">Keluar (pengeluaran)</option>
-                <option value="keduanya">Keduanya</option>
+                <option value="keduanya">Keduanya (bisa masuk atau keluar)</option>
               </select>
             </div>
 
             <div>
-              <label className="form-label">Kode Akun (opsional)</label>
+              <label className="form-label">Kode akun (opsional)</label>
               <input
                 name="account_code"
                 className="form-input"
@@ -115,11 +138,11 @@ export default async function KategoriPage({
                 placeholder="Mis. 4001 / 5001"
                 pattern="[A-Za-z0-9-]*"
               />
-              <p className="text-[10px] text-ink-3 mt-1">Nomor akun di Chart of Accounts (Laporan Fiskal).</p>
+              <p className="text-[11px] text-ink-3 mt-1">Nomor akun untuk Laporan Fiskal. Awali 4 untuk pendapatan, 5 untuk biaya.</p>
             </div>
 
             <div>
-              <label className="form-label">Grup (Chart of Accounts)</label>
+              <label className="form-label">Grup di Laporan Fiskal</label>
               <select name="group_id" className="form-select" defaultValue={editing?.group_id ?? ""}>
                 <option value="">— Tanpa grup —</option>
                 {groups.map((g) => (
@@ -129,7 +152,7 @@ export default async function KategoriPage({
             </div>
 
             <div className="md:col-span-2">
-              <label className="form-label">Kata Kunci (pisah koma, case-insensitive)</label>
+              <label className="form-label">Kata kunci (pisahkan dengan koma)</label>
               <input
                 name="keywords_raw"
                 className="form-input"
@@ -137,12 +160,12 @@ export default async function KategoriPage({
                 placeholder="Mis. PERSEMBAHAN, TITHE, PERPULUHAN"
               />
               <p className="text-[10px] text-ink-3 mt-1">
-                Sistem cek substring di keterangan transaksi. Kategori dengan priority lebih kecil dicek lebih dulu.
+                Jika keterangan transaksi mengandung salah satu kata ini, kategori ini dipilih otomatis. Huruf besar/kecil tidak berpengaruh.
               </p>
             </div>
 
             <div>
-              <label className="form-label">Warna (hex)</label>
+              <label className="form-label">Warna (untuk grafik)</label>
               <div className="flex items-center gap-2">
                 <input
                   name="color"
@@ -193,7 +216,7 @@ export default async function KategoriPage({
             </div>
 
             <div>
-              <label className="form-label">Priority (lebih kecil = dicek lebih dulu)</label>
+              <label className="form-label">Urutan cek (angka kecil dicek lebih dulu)</label>
               <input
                 name="priority"
                 type="number"
@@ -208,7 +231,7 @@ export default async function KategoriPage({
             <div className="md:col-span-2 flex justify-end gap-2 pt-2">
               <Link href="/kategori" className="btn btn-outline">Batal</Link>
               <button type="submit" className="btn btn-primary">
-                {isEdit ? "Simpan Perubahan" : "Tambah Kategori"}
+                {isEdit ? "Simpan perubahan" : "Tambah kategori"}
               </button>
             </div>
           </form>
@@ -216,22 +239,23 @@ export default async function KategoriPage({
       )}
 
       <div className="card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+        <Hint className="mb-3">{categories.length} kategori. Titik berwarna = warna kategori di grafik laporan.</Hint>
+        <div className="table-wrap">
+          <table className="data-table">
             <thead>
-              <tr className="border-b border-line">
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kode</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Nama</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Grup</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Tipe</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Kata Kunci</th>
-                <th className="text-left py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Priority</th>
-                <th className="text-right py-2 px-2 text-[10px] uppercase tracking-wider text-ink-3 font-medium">Aksi</th>
+              <tr>
+                <th className="text-left">Kode akun</th>
+                <th className="text-left">Nama</th>
+                <th className="text-left">Grup</th>
+                <th className="text-left">Jenis</th>
+                <th className="text-left min-w-[200px]">Kata kunci</th>
+                <th className="text-left">Urutan cek</th>
+                <th className="text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
               {categories.map((c) => (
-                <tr key={c.id} className="border-b border-line hover:bg-cream">
+                <tr key={c.id}>
                   <td className="py-2.5 px-2 text-ink-2 font-mono text-[12px]">{c.account_code ?? "—"}</td>
                   <td className="py-2.5 px-2">
                     <span
@@ -239,22 +263,22 @@ export default async function KategoriPage({
                       style={{ background: c.color }}
                     />
                     <span className="font-medium">{c.name}</span>
-                    {c.is_system && <span className="ml-2 chip chip-gray">system</span>}
+                    {c.is_system && <span className="ml-2 chip chip-gray"><Lock className="mr-0.5 h-3 w-3" aria-hidden />bawaan sistem</span>}
                   </td>
                   <td className="py-2.5 px-2 text-ink-2 text-[11px]">{c.group_name ?? "—"}</td>
-                  <td className="py-2.5 px-2 text-ink-2">{c.type}</td>
+                  <td className="py-2.5 px-2 text-ink-2">{c.type === "masuk" ? <span className="chip chip-green">Masuk</span> : c.type === "keluar" ? <span className="chip chip-red">Keluar</span> : <span className="chip chip-gray">Keduanya</span>}</td>
                   <td className="py-2.5 px-2 text-ink-2 text-[11px]">
                     {c.keywords.join(", ") || "—"}
                   </td>
                   <td className="py-2.5 px-2 text-ink-2">{c.priority}</td>
                   <td className="py-2.5 px-2 text-right">
                     {!c.is_system && (
-                      <div className="inline-flex gap-1.5">
+                      <div className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/kategori?edit=${c.id}`}
                           className="btn btn-outline btn-sm"
                         >
-                          Edit
+                          <Pencil className="h-3.5 w-3.5" aria-hidden />Ubah
                         </Link>
                         <form
                           action={deleteCategoryAction.bind(null, c.id)}
@@ -266,7 +290,7 @@ export default async function KategoriPage({
                             loadingText="Menghapus..."
                             confirm={`Hapus kategori "${c.name}"?\n\nTidak bisa dihapus kalau masih dipakai transaksi.`}
                           >
-                            Hapus
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden />Hapus
                           </LoadingButton>
                         </form>
                       </div>
